@@ -10,10 +10,6 @@ project(FLAMEGPU LANGUAGES NONE)
 # Ensure this is not an in-source build
 include(${FLAMEGPU_ROOT}/cmake/OutOfSourceOnly.cmake)
 
-# Don't create installation scripts (and hide CMAKE_INSTALL_PREFIX from cmake-gui)
-set(CMAKE_SKIP_INSTALL_RULES TRUE)
-set(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" CACHE INTERNAL ""  FORCE)
-
 # Include a CMake file which handles language support selection, choosing between CUDA, HIP, or documentation only.
 include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)
 

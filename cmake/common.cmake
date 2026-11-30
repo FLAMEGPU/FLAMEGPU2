@@ -52,11 +52,6 @@ if(FLAMEGPU_ENABLE_GLM)
     include(${CMAKE_CURRENT_LIST_DIR}/dependencies/glm.cmake)
 endif()
 
-# Common rules for other cmake files
-# Don't create installation scripts (and hide CMAKE_INSTALL_PREFIX from cmake-gui)
-set(CMAKE_SKIP_INSTALL_RULES TRUE)
-set(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" CACHE INTERNAL "" FORCE)
-
 # Option to enable/disable NVTX/ROCTx markers for improved profiling
 option(FLAMEGPU_ENABLE_PROFILING "Build with profiling markers (NVTX or ROCTx) enabled" OFF)
 # Deprecated old option
