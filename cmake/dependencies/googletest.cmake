@@ -19,8 +19,8 @@ FetchContent_Declare(
   UPDATE_DISCONNECTED 1
   ${DEPENDENCY_ARGS}
   SYSTEM
+  FIND_PACKAGE_ARGS NAMES GTest
 )
-
 FetchContent_GetProperties(googletest)
 # Suppress installation target, as this makes a warning
 set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
@@ -31,18 +31,15 @@ mark_as_advanced(FORCE BUILD_GMOCK)
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 # Download and add_subdirectory
 FetchContent_MakeAvailable(googletest)
-# Setup the visual studiop project filter
+# Setup the visual studio project filter
 flamegpu_set_target_folder("gtest" "Tests/Dependencies")
-# Suppress warnigns from this target.
-include(${CMAKE_CURRENT_LIST_DIR}/../warnings.cmake)
-if(TARGET gtest)
-    flamegpu_disable_compiler_warnings(TARGET gtest)
-endif()
 
 # Mark some CACHE vars advanced for a cleaner GUI
-mark_as_advanced(FETCHCONTENT_SOURCE_DIR_GOOGLETEST)
-mark_as_advanced(FETCHCONTENT_QUIET)
-mark_as_advanced(FETCHCONTENT_BASE_DIR)
-mark_as_advanced(FETCHCONTENT_FULLY_DISCONNECTED)
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED) 
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED_GOOGLETEST) 
+mark_as_advanced(
+  FETCHCONTENT_SOURCE_DIR_GOOGLETEST
+  FETCHCONTENT_QUIET
+  FETCHCONTENT_BASE_DIR
+  FETCHCONTENT_FULLY_DISCONNECTED
+  FETCHCONTENT_UPDATES_DISCONNECTED
+  FETCHCONTENT_UPDATES_DISCONNECTED_GOOGLETEST
+)
