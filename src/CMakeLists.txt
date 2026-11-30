@@ -538,8 +538,14 @@ if(CMAKE_HIP_COMPILER_LOADED)
     target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_HIP")
 endif()
 
-# Add the library headers as public so they are forwarded on.
-target_include_directories(${PROJECT_NAME} PUBLIC "${FLAMEGPU_ROOT}/include")
+include(GNUInstallDirs)
+
+# Add the library headers as public so they are forwarded on, with install support.
+target_include_directories(${PROJECT_NAME} 
+    PUBLIC
+        $<BUILD_INTERFACE:${FLAMEGPU_ROOT}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
 # Add any private headers.
 target_include_directories(${PROJECT_NAME} PRIVATE "${FLAMEGPU_ROOT}/src")
 
@@ -653,6 +659,18 @@ if (FLAMEGPU_ENABLE_GLM)
         get_target_property(glm_inc_path glm::glm INTERFACE_INCLUDE_DIRECTORIES)
         target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_GLM_PATH="${glm_inc_path}")
         unset(glm_inc_path)
+
+        # If glm was fetched from source (not found via find_package), install its headers with FLAMEGPU2
+        if(TARGET glm)
+            get_target_property(glm_imported glm IMPORTED)
+            if(NOT glm_imported)
+                install(DIRECTORY "${glm_SOURCE_DIR}/glm"
+                    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+                    PATTERN "CMakeLists.txt" EXCLUDE
+                )
+            endif()
+            unset(glm_imported)
+        endif()
     else()
         message(WARNING "FLAMEGPU_ENABLE_GLM enabled, but glm was not found")
     endif()
@@ -688,7 +706,7 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE tinyxml2::tinyxml2)
 
 # If nlohmann_json was found, add it to the include dirs.
-target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(${PROJECT_NAME} PRIVATE $<BUILD_INTERFACE:nlohmann_json::nlohmann_json>)
 
 if(CMAKE_CUDA_COMPILER_LOADED)
     target_link_libraries(${PROJECT_NAME} PUBLIC CUDA::cuda_driver)
@@ -760,3 +778,59 @@ flamegpu_set_target_folder("tinyxml2" "FLAMEGPU/Dependencies")
 
 # Also set as startup project (if top level project)
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"  PROPERTY VS_STARTUP_PROJECT "${PROJECT_NAME}")
+
+# Guard install rules behind a cache variable, so they are only created when CMake is invoked on the top level CMakeList.txt
+if(FLAMEGPU_ENABLE_INSTALL)
+    # Define cmake install rules for the flamegpu target
+    install(TARGETS flamegpu
+        EXPORT flamegpuTargets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+    # Ensure public headers are installed
+    install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../include/flamegpu
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+    )
+    # Export cmake targets
+    install(EXPORT flamegpuTargets
+        FILE flamegpuTargets.cmake
+        NAMESPACE flamegpu::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/flamegpu
+    )
+    # Install patched-jitify and custom find-jitify if needed (CUDA only)
+    if(CMAKE_CUDA_COMPILER_LOADED)
+        install(FILES
+            "${jitify_SOURCE_DIR}/jitify.hpp" # used by findJitify.cmake, though not actually required
+            "${jitify_SOURCE_DIR}/jitify2.hpp" # Patched version of the header that is actually needed
+            DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/jitify"
+        )
+        install(FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/modules/FindJitify.cmake"
+            DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/flamegpu/modules"
+        )
+    endif()
+
+    # Generate a package Config so find_package(flamegpu) can be used
+    include(CMakePackageConfigHelpers)
+
+    # Create the config from the template
+    configure_package_config_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/flamegpu-config.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/flamegpu-config.cmake
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/flamegpu)
+
+    # Creatre the versioned config file
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/flamegpu-config-version.cmake
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMajorVersion)
+
+    # Ensure the config files are installed
+    install(FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/flamegpu-config.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/flamegpu-config-version.cmake
+        # ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/common.cmake  # Todo: common.cmake needs significant tidying before it can be installed.
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/flamegpu)
+endif()

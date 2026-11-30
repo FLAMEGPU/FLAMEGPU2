@@ -1,0 +1,66 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+# Enable languages appropriate to the backend loaded.
+set(FLAMEGPU_BACKEND "@FLAMEGPU_BACKEND@")
+
+if(FLAMEGPU_BACKEND STREQUAL "CUDA")
+    if(NOT CMAKE_CUDA_COMPILER_LOADED)
+        enable_language(CUDA)
+    endif()
+    find_dependency(CUDAToolkit REQUIRED)
+elseif(FLAMEGPU_BACKEND STREQUAL "HIP")
+    if(NOT CMAKE_HIP_COMPILER_LOADED)
+        enable_language(HIP)
+    endif()
+    find_dependency(hip REQUIRED)
+else()
+    message(FATAL_ERROR "Unsupported FLAMEGPU_BACKEND: '${FLAMEGPU_BACKEND}'")
+endif()
+
+# Tinyxml2 is a private dependency, but a static library so must be found?
+find_dependency(tinyxml2 CONFIG)
+
+# CUDA only deps
+if(FLAMEGPU_BACKEND STREQUAL "CUDA")
+    set(MIN_REQUIRED_CCCL_VERSION 3.0.0) # Todo duplicate version. This may also find bad values. Should probably also check for a packaged version if fetch content'd
+    find_dependency(CCCL ${MIN_REQUIRED_CCCL_VERSION} QUIET CONFIG HINTS ${CUDAToolkit_INCLUDE_DIRS} ${CUDAToolkit_LIBRARY_DIR}/cmake)
+
+    # Jitify is (currently) always packaged (as it is patched)
+    # Update some paths to use the custom findJitify.cmake which is installed alongside flamegpu
+    set(saved_module_path "${CMAKE_MODULE_PATH}")
+    set(saved_prefix_path "${CMAKE_PREFIX_PATH}")
+    list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/modules")
+    list(PREPEND CMAKE_PREFIX_PATH "${PACKAGE_PREFIX_DIR}")
+    find_dependency(Jitify REQUIRED)
+    set(CMAKE_PREFIX_PATH "${saved_prefix_path}")
+    set(CMAKE_MODULE_PATH "${saved_module_path}")
+    unset(saved_prefix_path)
+    unset(saved_module_path)
+endif()
+
+
+# HIP only deps
+if(FLAMEGPU_BACKEND STREQUAL "HIP")
+
+endif()
+
+
+# Conditionally add a dependency on GLM
+# Todo: Duplicate glm version definition, would be nice to not have multiple sources of the minimum version...
+if("@FLAMEGPU_ENABLE_GLM@" AND "@glm_FOUND@")
+    find_dependency(glm 1.0.3 CONFIG)
+endif()
+
+# Include the exported targets
+include("${CMAKE_CURRENT_LIST_DIR}/flamegpuTargets.cmake")
+
+# Include exported CMake rules
+# Todo: common.cmake needs significant tidying before it can be installed. 
+# include("${CMAKE_CURRENT_LIST_DIR}/common.cmake")
+# For now, just set some falgs manually to get somethign building
+set_target_properties(flamegpu::flamegpu PROPERTIES CUDA_SEPARABLE_COMPILATION ON)
+
+
+check_required_components(flamegpu)

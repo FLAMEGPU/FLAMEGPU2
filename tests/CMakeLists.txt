@@ -179,3 +179,101 @@ endif()
 if(FLAMEGPU_BUILD_TESTS_DEV)
     create_test_project(tests_dev TESTS_DEV_SRC)
 endif()
+
+
+# Add CTest(s) which checks if find_package(flamegpu) works once installed
+# Uses a sequence of tests which depend on one another via fixtures to:
+#   - test_cmake_install_clean: Clean up any old attempts
+#   - test_cmake_install_build: Ensure that the flamegpu target has been built in the current build directory
+#   - test_cmake_install_install: cmake --install from the build directory into a temporary prefix
+#   - test_cmake_install_find_package_build: Configure and build a standalone test case which uses find_package(flamegpu) 
+#   - test_cmake_install_find_package_run Run the standalone find_package test case
+# invoke on CI / non GPU systems via: 
+#   - ctest --test-dir build -R test_cmake_install_find_package_build -V
+# Or for systems with a GPU present also run the binary: 
+#   - ctest --test-dir build -R test_cmake_install_find_package_run -V
+if(FLAMEGPU_BUILD_TESTS AND FLAMEGPU_ENABLE_INSTALL)
+    include(CTest)
+    set(INSTALL_TEST_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/install_test_prefix")
+    set(INSTALL_TEST_BUILD  "${CMAKE_CURRENT_BINARY_DIR}/install_test_build")
+
+    set(install_test_arch_args "")
+    if(FLAMEGPU_BACKEND STREQUAL "CUDA" AND DEFINED CMAKE_CUDA_ARCHITECTURES)
+        list(APPEND install_test_arch_args "-DFLAMEGPU_BACKEND=CUDA" "-DCMAKE_CUDA_ARCHITECTURES=${CMAKE_CUDA_ARCHITECTURES}")
+    elseif(FLAMEGPU_BACKEND STREQUAL "HIP" AND DEFINED CMAKE_HIP_ARCHITECTURES)
+        list(APPEND install_test_arch_args "-DFLAMEGPU_BACKEND=HIP" "-DCMAKE_HIP_ARCHITECTURES=${CMAKE_HIP_ARCHITECTURES}")
+    endif()
+
+    # Ctest which Clean up any previous install/find tests
+    add_test(
+        NAME test_cmake_install_clean
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${INSTALL_TEST_PREFIX}" "${INSTALL_TEST_BUILD}"
+    )
+    set_tests_properties(test_cmake_install_clean PROPERTIES
+        FIXTURES_SETUP flamegpu_fixture_cmake_install_clean
+    )
+
+    # Ctest which Ensure that the flamegpu target has been built in the current build directory
+    add_test(
+        NAME test_cmake_install_build
+        COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}"
+                                 --target flamegpu
+                                 --config $<CONFIG>
+    )
+    # Requires the clean test to have ran
+    set_tests_properties(test_cmake_install_build PROPERTIES
+        FIXTURES_REQUIRED flamegpu_fixture_cmake_install_clean
+        FIXTURES_SETUP    flamegpu_fixture_cmake_install_build
+    )
+
+    # Ctest which cmake --install from the build directory into a temporary prefix
+    add_test(
+        NAME test_cmake_install_install
+        COMMAND ${CMAKE_COMMAND} --install "${CMAKE_BINARY_DIR}"
+                                 --prefix "${INSTALL_TEST_PREFIX}"
+                                 --config $<CONFIG>
+    )
+    # Requires the flamegpu target to have been built
+    set_tests_properties(test_cmake_install_install PROPERTIES
+        FIXTURES_REQUIRED flamegpu_fixture_cmake_install_build
+        FIXTURES_SETUP    flamegpu_fixture_cmake_install_install
+    )
+
+    if(CMAKE_CONFIGURATION_TYPES)
+        set(install_test_binary "${INSTALL_TEST_BUILD}/$<CONFIG>/test_find_package${CMAKE_EXECUTABLE_SUFFIX}")
+    else()
+        set(install_test_binary "${INSTALL_TEST_BUILD}/test_find_package${CMAKE_EXECUTABLE_SUFFIX}")
+    endif()
+
+    # CTest which configures and build a standalone test case which uses find_package(flamegpu) 
+    add_test(
+        NAME test_cmake_install_find_package_build
+        COMMAND ${CMAKE_CTEST_COMMAND}
+            --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/cmake/test_find_package"
+                             "${INSTALL_TEST_BUILD}"
+            --build-generator "${CMAKE_GENERATOR}"
+            --build-config $<CONFIG>
+            --build-options
+                "-DCMAKE_PREFIX_PATH=${INSTALL_TEST_PREFIX}"
+                "-DCMAKE_BUILD_TYPE=$<CONFIG>"
+                ${install_test_arch_args}
+    )
+    # Requires the flamegpu target to have been cmake --install ed
+    set_tests_properties(test_cmake_install_find_package_build PROPERTIES
+        FIXTURES_REQUIRED flamegpu_fixture_cmake_install_install
+        FIXTURES_SETUP    flamegpu_fixture_cmake_install_find_package_build
+    )
+
+    # CTest which runs and the standalone find_package(flamegpu) test case
+    add_test(
+        NAME test_cmake_install_find_package_run
+        COMMAND "${install_test_binary}"
+    )
+    # Requires the standalone find_package project to have been configured and built
+    set_tests_properties(test_cmake_install_find_package_run PROPERTIES
+        FIXTURES_REQUIRED flamegpu_fixture_cmake_install_find_package_build
+        LABELS "GPU"
+    )
+    unset(install_test_binary)
+    unset(install_test_arch_args)
+endif()
