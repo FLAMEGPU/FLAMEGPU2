@@ -107,6 +107,9 @@ swig_add_library(${PYTHON_SWIG_TARGET_NAME}
 	SOURCES ${SWIG_INPUT_FILE_NAME}.i
   )
 
+# Enable the Stable python abi using 3.10 (for PyUnicode_AsUTF8AndSize) (when using CMake < 3.26)
+target_compile_definitions(${PYTHON_SWIG_TARGET_NAME} PRIVATE Py_LIMITED_API=0x030a0000)
+
 # Set the OUTPUT_NAME property on the swig target, so it can be different to the target name (i.e. so the final target is name pyflamegpu, the swig target is named somethign else, but the module is named pyflamegpu. Requires CMake >= 3.15.
 set_property(TARGET ${PYTHON_SWIG_TARGET_NAME} PROPERTY OUTPUT_NAME ${PYTHON_MODULE_NAME})
 
@@ -156,8 +159,14 @@ unset(flamegpu_compile_defines)
 # link with the static flamegpu, inherriting links on nvrtc and the cuda driver api etc
 target_link_libraries(${PYTHON_SWIG_TARGET_NAME} PRIVATE flamegpu)
 
-# Requires the development module.
-target_link_libraries(${PYTHON_SWIG_TARGET_NAME} PRIVATE Python3::Module)
+# Link against the development SABIModule (3.26+)
+# Note: This may break debug builds on Windows, we may need to not use the stable api in that case...
+target_link_libraries(${PYTHON_SWIG_TARGET_NAME} PRIVATE Python3::SABIModule)
+
+# Ensure the abi3 suffix is used, provided by the Python3 module (CMake >= 3.26). Empty on Windows
+if(Python3_SOSABI)
+  set_target_properties(${PYTHON_SWIG_TARGET_NAME} PROPERTIES SUFFIX ".${Python3_SOSABI}${CMAKE_SHARED_MODULE_SUFFIX}")
+endif()
 
 #######################
 ## Python Packaging  ##
