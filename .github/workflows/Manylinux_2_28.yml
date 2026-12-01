@@ -133,9 +133,9 @@ jobs:
         make
         make install
 
-    - name: Install Swig >= 4.1.0 dependencies (EL 8)
+    - name: Install Swig >= 4.3.0 dependencies (EL 8)
       run: |
-        # Install additional apt-based dependencies required to build swig 4.1.0.
+        # Install additional apt-based dependencies required to build swig 4.3.0.
         # swig >= 4.1 requires pcre2-config, bison and automake
         yum -y install pcre2-devel bison automake
 
@@ -166,8 +166,8 @@ jobs:
         -DGLEW_USE_STATIC_LIBS="${{ env.USE_STATIC_GLEW }}"
         -DOpenGL_GL_PREFERENCE:STRING=LEGACY
         -DFLAMEGPU_BUILD_PYTHON_PATCHELF="ON"
-        -DFLAMEGPU_SWIG_MINIMUM="4.1.0"
-        -DFLAMEGPU_SWIG_DOWNLOAD="4.1.0"
+        -DFLAMEGPU_SWIG_MINIMUM="4.3.0"
+        -DFLAMEGPU_SWIG_DOWNLOAD="4.3.0"
         -DFLAMEGPU_SWIG_EXACT="ON"
 
     - name: Build python wheel

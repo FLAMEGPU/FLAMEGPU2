@@ -19,10 +19,11 @@ message(STATUS "Python found at " ${Python3_EXECUTABLE})
 # Swig >= 4.1.0 is required for C++20
 # Swig 4.2.0 is very broken for FLAME GPU 2
 # Swig 4.2.1 does not allow != / == comparisons against None
+# SWIG >= 4.2.0 required for abi3, but 4.2 is problematic for us, so we require 4.3.0
 # Swig 4.3.0 is potentially required for Python 3.13 support 
-set(FLAMEGPU_SWIG_MINIMUM 4.1.0 CACHE STRING "Minimum version of SWIG to search for via CMake find_package")
+set(FLAMEGPU_SWIG_MINIMUM 4.3.0 CACHE STRING "Minimum version of SWIG to search for via CMake find_package")
 mark_as_advanced(FLAMEGPU_SWIG_MINIMUM)
-set(FLAMEGPU_SWIG_DOWNLOAD 4.1.0 CACHE STRING "Version of SWIG to download if the minimum required SWIG is not found")
+set(FLAMEGPU_SWIG_DOWNLOAD 4.3.0 CACHE STRING "Version of SWIG to download if the minimum required SWIG is not found")
 mark_as_advanced(FLAMEGPU_SWIG_DOWNLOAD)
 # Use an option to control if minimum or exact swig should be found.
 option(FLAMEGPU_SWIG_EXACT "Require the exact version of SWIG specified in FLAMEGPU_SWIG_MINIMUM. This enables downgrading swig." OFF)
