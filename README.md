@@ -77,7 +77,7 @@ FLAME GPU 2 can be built from source using [CMake](https://cmake.org/) on all su
 Building FLAME GPU from source has the following requirements:
 
 + [git](https://git-scm.com/)
-+ [CMake](https://cmake.org/download/) `>= 3.25.2`
++ [CMake](https://cmake.org/download/) `>= 3.26.0`
 + CUDA or ROCm installation with a compatible C++20 host-compiler and build system:
   | Hardware | OS | GPU Toolkit | Supported Compilers / Toolchains |
   |:---------|:---|:----------|:---------------------------------|
