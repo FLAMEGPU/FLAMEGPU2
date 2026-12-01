@@ -326,6 +326,7 @@ class FLAMEGPURuntimeException : public std::exception {
     #endif
 %}
 // swig director exceptions (handle python callback exceptions as C++ exceptions not Runtime errors)
+// Modified to use Stable Python API function calls, compatible with the 3.10+ stable ABI.
 %feature("director:except") {
     if ($error != NULL) {
         PyObject *type, *value, *traceback;
@@ -337,27 +338,29 @@ class FLAMEGPURuntimeException : public std::exception {
         // Type
         PyObject* type_obj_name = PyObject_GetAttrString(type, "__name__");
         PyObject *type_str = PyObject_Str(type_obj_name);
-        const char *pTypeStr = PyUnicode_AsUTF8(type_str);
+        const char *pTypeStr = PyUnicode_AsUTF8AndSize(type_str, NULL);
         // Director Obj Type        
         PyObject* hostfn_type = PyObject_Type(hostfn);
         PyObject* hostfn_type_name = PyObject_GetAttrString(hostfn_type, "__name__");
         PyObject *hostfn_str = PyObject_Str(hostfn_type_name);
-        const char *pHostFnTypeStr = PyUnicode_AsUTF8(hostfn_str);
+        const char *pHostFnTypeStr = PyUnicode_AsUTF8AndSize(hostfn_str, NULL);
         err_msg << pTypeStr << " was thrown during host function '" << pHostFnTypeStr << "':\n";
         // Trace
-        PyTracebackObject* traceRoot = (PyTracebackObject*)traceback;
-        PyFrameObject* frame = traceRoot->tb_frame;
+        PyFrameObject* frame = (PyFrameObject*)PyObject_GetAttrString(traceback, "tb_frame");
         int lineNr = PyFrame_GetLineNumber(frame);
-        PyCodeObject* code = PyFrame_GetCode(frame);
-        const char *sFileName = PyUnicode_AsUTF8(code->co_filename);
+        PyObject* code = PyObject_GetAttrString((PyObject*)frame, "f_code");
+        PyObject* filename = PyObject_GetAttrString(code, "co_filename");
+        const char *sFileName = PyUnicode_AsUTF8AndSize(filename, NULL);
         err_msg << sFileName << "(" << lineNr << "): \n";
         // Message
         PyObject *value_str = PyObject_Str(value);
-        const char *pStrErrorMessage = PyUnicode_AsUTF8(value_str);
+        const char *pStrErrorMessage = PyUnicode_AsUTF8AndSize(value_str, NULL);
         err_msg << pStrErrorMessage << "\n";
         // Cleanup
         PyErr_Restore(type, value, traceback);
+        Py_DECREF(filename);
         Py_DECREF(code);
+        Py_DECREF(frame);
         Py_DECREF(type_obj_name);
         Py_DECREF(hostfn_type_name);
         Py_DECREF(hostfn_type);
