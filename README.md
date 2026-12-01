@@ -61,6 +61,7 @@ See the template repositories for further information on their use.
 ### Binaries
 
 Python Binary wheels are available via `pip` from [whl.flamegpu.com](https://whl.flamegpu.com), or they can be downloaded for installation from [Releases](https://github.com/FLAMEGPU/FLAMEGPU2/releases/).
+Wheels use the Python3 Stable API (`abi3`), allowing a single binary wheel to be used against multiple python versions.
 
 > [!WARNING]
 > - Wheels are not currently manylinux compliant ([#647](https://github.com/FLAMEGPU/FLAMEGPU2/issues/647)).
