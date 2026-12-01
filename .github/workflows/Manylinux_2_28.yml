@@ -139,9 +139,9 @@ jobs:
         # swig >= 4.1 requires pcre2-config, bison and automake
         yum -y install pcre2-devel bison automake
 
-    - name: Install setuptools and wheel
+    - name: Install setuptools, wheel and abi3audit
       run: |
-        python${{env.PYTHON}} -m pip install setuptools wheel
+        python${{env.PYTHON}} -m pip install setuptools wheel abi3audit
 
     - name: Add custom problem matchers for annotations
       run: echo "::add-matcher::.github/problem-matchers.json"
@@ -174,6 +174,11 @@ jobs:
       if: ${{ env.FLAMEGPU_BUILD_PYTHON == 'ON' }}
       working-directory: ${{ env.BUILD_DIR }}
       run: cmake --build . --target pyflamegpu --verbose -j `nproc`
+
+    # Run abi3audit
+    - name: Run abi3audit
+      working-directory: ${{ env.BUILD_DIR }}
+      run: abi3audit --verbose --summary --strict lib/${{ env.CONFIG }}/python/dist/*whl
 
     # Run audithweel show for information, but do not repair.
     - name: Run auditwheel show
