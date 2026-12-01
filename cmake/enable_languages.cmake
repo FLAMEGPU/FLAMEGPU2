@@ -1,5 +1,4 @@
-# CMake >= 3.25.2 for CUDA C++20 detection. >= 3.21 for HIP support.
-cmake_minimum_required(VERSION 3.25.2...4.3.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.26.0...4.3.0 FATAL_ERROR)
 
 # Module for abstracting selection of CUDA or HIP or DOCS only builds
 

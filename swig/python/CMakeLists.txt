@@ -1,5 +1,4 @@
-# Minimum CMake version 3.25.2 for CUDA --std=c++20
-cmake_minimum_required(VERSION 3.25.2...4.3.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.26.0...4.3.0 FATAL_ERROR)
 
 # FLAMEGPU_BUILD_PYTHON is not currently compatible with FLAMEGPU_BACKEND=HIP
 if (FLAMEGPU_BUILD_PYTHON AND FLAMEGPU_BACKEND STREQUAL "HIP")
