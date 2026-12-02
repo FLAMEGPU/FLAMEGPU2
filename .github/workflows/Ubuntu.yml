@@ -47,6 +47,15 @@ jobs:
             cuda_arch: "50"
             hostcxx: gcc-11
             os: ubuntu-22.04
+          # CUDA on ARM, with fewer CUDA versions
+          - cuda: "13.0"
+            cuda_arch: "75"
+            hostcxx: gcc-13
+            os: ubuntu-24.04-arm
+          - cuda: "12.4"
+            cuda_arch: "50"
+            hostcxx: gcc-11
+            os: ubuntu-22.04-arm
         python:
           - "3.14"
         config:
