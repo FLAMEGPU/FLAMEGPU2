@@ -422,6 +422,7 @@ For a full list of known issues pleases see the [Issue Tracker](https://github.c
 
 + Warnings and a loss of performance due to hash collisions in device code ([#356](https://github.com/FLAMEGPU/FLAMEGPU2/issues/356))
 + Multiple known areas where performance can be improved (e.g. [#449](https://github.com/FLAMEGPU/FLAMEGPU2/issues/449), [#402](https://github.com/FLAMEGPU/FLAMEGPU2/issues/402))
++ WSL: Interactive 3D visualisation (`FLAMEGPU_VISUALISATION`) is not available underl WSL, as CUDA-OpenGL interop is not implemented under WSLg ([FLAMEGPU/FLAMEGPU2-visualiser#154](https://github.com/FLAMEGPU/FLAMEGPU2-visualiser/issues/154))
 + AMD: RTC & Python not yet supported on AMD GPUs([#1368](https://github.com/FLAMEGPU/FLAMEGPU2/issues/1368))
 + AMD: Fixed block-size of 128 threasd/block used for all kernels due to issues encountered with `hipOccupancyMaxPotentialBlockSize` ([#1387](https://github.com/FLAMEGPU/FLAMEGPU2/issues/1387))
 + AMD (Windows): Agent functions in separate streams do not execute concurrently under Windows ([#1424](https://github.com/FLAMEGPU/FLAMEGPU2/issues/1424))
