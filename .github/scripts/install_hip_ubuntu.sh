@@ -4,9 +4,14 @@ set -e
 
 # Define the hip packages to install, in a version agnostic way, targetting as few as required for CI to succeed
 
-# Todo: rocm 7.14+ meta packages pull in binaries per gpu architecture, adding ~4 mins to download/install time, we don't need this in CI.
 HIP_PACKAGES_IN_GE_7_14=(
-    "amdrocm-core-dev"
+    "amdrocm-base"
+    "amdrocm-llvm"
+    "amdrocm-rand-dev"
+    "amdrocm-rand-host"
+    "amdrocm-runtime-dev"
+    "amdrocm-ccl-dev"
+    "amdrocm-profiler-base"
 )
 HIP_PACKAGES_IN_LT_7_14=(
     "rocm-hip-runtime-dev"
@@ -204,15 +209,16 @@ $USE_SUDO apt-get install -y ${HIP_PACKAGES}
 ## -----------------
 
 if version_ge "$HIP_MAJOR_MINOR_PATCH" "7.14" ; then
-    ROCM_PATH=/opt/rocm/
+    # ubuntu hip > 7.14 adds the core-dir
+    ROCM_PATH=/opt/rocm/core-${HIP_MAJOR_MINOR}/
 else
-   ROCM_PATH=/opt/rocm-${HIP_MAJOR_MINOR_PATCH}/
+    ROCM_PATH=/opt/rocm-${HIP_MAJOR_MINOR_PATCH}/
 fi
 
 echo "ROCM_PATH=${ROCM_PATH}"
 export ROCM_PATH=${ROCM_PATH}
-export PATH="$ROCM_PATH/bin:$PATH"
-export LD_LIBRARY_PATH="$ROCM_PATH/lib:$LD_LIBRARY_PATH"
+export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
+export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib:$LD_LIBRARY_PATH"
 
 # If executed on github actions, make the appropriate echo statements to update the environment
 if [[ $GITHUB_ACTIONS ]]; then
@@ -220,5 +226,6 @@ if [[ $GITHUB_ACTIONS ]]; then
     echo "Adding HIP ${HIP_MAJOR_MINOR_PATCH} to ROCM_PATH, PATH and LD_LIBRARY_PATH"
     echo "ROCM_PATH=${ROCM_PATH}" >> $GITHUB_ENV
     echo "${ROCM_PATH}/bin" >> $GITHUB_PATH
-    echo "LD_LIBRARY_PATH=${ROCM_PATH}/lib/:${LD_LIBRARY_PATH}" >> $GITHUB_ENV
+    echo "${ROCM_PATH}/llvm/bin" >> $GITHUB_PATH
+    echo "LD_LIBRARY_PATH=${ROCM_PATH}/lib/:${ROCM_PATH}/llvm:${LD_LIBRARY_PATH}" >> $GITHUB_ENV
 fi
