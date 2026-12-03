@@ -63,9 +63,16 @@ jobs:
         exclude:
           # Exclude VIS=ON for oldest cuda of each major version
           - cudacxx:
+              cuda: "13.0.0"
+            VISUALISATION: "ON"
+          - cudacxx:
               cuda: "12.4.0"
             VISUALISATION: "ON"
           # Exclude beltsoff builds for all but the most recent cuda
+          - cudacxx:
+              cuda: "13.0.0"
+            config:
+              name: "Beltsoff"
           - cudacxx:
               cuda: "12.9.1"
             config:
