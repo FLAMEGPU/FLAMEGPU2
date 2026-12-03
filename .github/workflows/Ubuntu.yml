@@ -66,6 +66,10 @@ jobs:
             VISUALISATION: "ON"
           # Exclude beltsoff builds for all but the most recent cuda
           - cudacxx:
+              cuda: "13.0"
+            config:
+              name: "Beltsoff"
+          - cudacxx:
               cuda: "12.9"
             config:
               name: "Beltsoff"
