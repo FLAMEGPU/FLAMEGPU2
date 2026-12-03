@@ -48,6 +48,11 @@ jobs:
             cuda_arch: "50"
             hostcxx: "Visual Studio 17 2022"
             os: windows-2022
+          # ARM on windows requires CUDA >= 13.4.1 (.0 was pre-release and not a network installer)
+          - cuda: "13.4.1"
+            cuda_arch: "121" # rtx spark
+            hostcxx: "Visual Studio 18 2026"
+            os: windows-11-arm
         python:
           - "3.14"
         config:
@@ -85,6 +90,11 @@ jobs:
           - config:
               name: "Beltsoff"
             VISUALISATION: "ON"
+          # Exlude beltsoff on arm
+          - cudacxx:
+              os: "windows-11-arm"
+            config:
+              name: "Beltsoff"
     # Name the job based on matrix/env options
     name: "build (${{ matrix.cudacxx.cuda }}, ${{matrix.python}}, ${{ matrix.VISUALISATION }}, ${{ matrix.config.name }}, ${{ matrix.cudacxx.os }})"
 
@@ -126,11 +136,7 @@ jobs:
         cuda: ${{ env.CUDA }}
         visual_studio: ${{ env.HOSTCXX }}
       run: |
-        if ([version]$env:cuda -ge [version]"12.0") {
-          .github\scripts\install_cuda_windows_redist.ps1
-        } else {
-          .github\scripts\install_cuda_windows.ps1
-        }
+        .github\scripts\install_cuda_windows_redist.ps1
 
     - name: Select Python
       if: ${{ env.PYTHON != '' && env.FLAMEGPU_BUILD_PYTHON == 'ON' }}
@@ -154,7 +160,7 @@ jobs:
     - name: Configure cmake
       run: >
         cmake . -B "${{ env.BUILD_DIR }}"
-        -G "${{ env.HOSTCXX }}" -A x64
+        -G "${{ env.HOSTCXX }}"
         -Werror=dev
         -DCMAKE_WARN_DEPRECATED="OFF"
         -DFLAMEGPU_WARNINGS_AS_ERRORS="ON"
@@ -206,7 +212,7 @@ jobs:
       working-directory: examples/cpp/${{ env.INDIVIDUAL_EXAMPLE }}
       run: >
         cmake . -B "${{ env.BUILD_DIR }}"
-        -G "${{ env.HOSTCXX }}" -A x64
+        -G "${{ env.HOSTCXX }}"
         -Werror=dev
         -DCMAKE_WARN_DEPRECATED="OFF"
         -DFLAMEGPU_WARNINGS_AS_ERRORS="ON"
