@@ -47,6 +47,15 @@ jobs:
             cuda_arch: "50"
             hostcxx: gcc-11
             os: ubuntu-22.04
+          # CUDA on ARM, with fewer CUDA versions
+          - cuda: "13.0"
+            cuda_arch: "75"
+            hostcxx: gcc-13
+            os: ubuntu-24.04-arm
+          - cuda: "12.4"
+            cuda_arch: "50"
+            hostcxx: gcc-11
+            os: ubuntu-22.04-arm
         python:
           - "3.14"
         config:
@@ -62,15 +71,19 @@ jobs:
         exclude:
           # Exclude VIS=ON for oldest cuda of each major version
           - cudacxx:
-              cuda: "12.0"
+              cuda: "12.4"
             VISUALISATION: "ON"
           # Exclude beltsoff builds for all but the most recent cuda
+          - cudacxx:
+              cuda: "13.0"
+            config:
+              name: "Beltsoff"
           - cudacxx:
               cuda: "12.9"
             config:
               name: "Beltsoff"
           - cudacxx:
-              cuda: "12.0"
+              cuda: "12.4"
             config:
               name: "Beltsoff"
           # Exclude beltsoff vis builds to keep the matrix lighter.
@@ -135,14 +148,7 @@ jobs:
     - name: Install Visualisation Dependencies#
       if: ${{ startswith(env.OS, 'ubuntu') && env.VISUALISATION == 'ON' }}
       run: |
-        # Install ubuntu-24.04 packages
-        if [ "$OS" == 'ubuntu-24.04' ]; then
           sudo apt-get install -y libglew-dev libfontconfig1-dev libsdl2-dev libdevil-dev libfreetype-dev
-        fi
-        # Install ubuntu-22.04 packages
-        if [ "$OS" == 'ubuntu-22.04' ]; then
-          sudo apt-get install -y libglew-dev libfontconfig1-dev libsdl2-dev libdevil-dev libfreetype-dev
-        fi
 
     - name: Install Swig >= 4.1.0
       run: |
