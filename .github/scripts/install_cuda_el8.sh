@@ -108,7 +108,7 @@ echo "CUDA_PACKAGES ${CUDA_PACKAGES}"
 ## Prepare to install
 ## -----------------
 
-CPU_ARCH="x86_64"
+CPU_ARCH=$([ "$(uname -m)" = "x86_64" ] && echo "x86_64" || echo "sbsa")
 # Nvidia don't provide an explicit alma repo. 11.2's closest is RHEL.
 # 12.4 includes rocky8/9, rhel7/8/9, cent7, so RHEL is the closes that should hopefully be fine, otherwise will have to switch to the much slower runfile installer.
 DNF_REPO_URI="https://developer.download.nvidia.com/compute/cuda/repos/rhel${EL_MAJOR}/${CPU_ARCH}/cuda-rhel${EL_MAJOR}.repo"
