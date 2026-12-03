@@ -66,6 +66,9 @@ Foreach ($package in $CUDA_PACKAGES_IN) {
     } elseif($package -eq "libnvvm" -and [version]$CUDA_VERSION_FULL -lt [version]"13.0") {
         # nvvm is a from CUDA 13.0, otherwise it should be skipped.
         continue
+    } elseif($package -eq "cuda_cccl" -and [version]$CUDA_VERSION_FULL -ge [version]"13.3.0") {
+        # cuda_cccl is cccl from 13.3.0
+        $package="cccl"
     }
     $CUDA_PACKAGES += "$($package)"
 }
