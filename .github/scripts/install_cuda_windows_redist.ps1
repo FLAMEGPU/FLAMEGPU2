@@ -6,9 +6,12 @@
 
 # The root server with redist packages and manifests
 $REDIST_ROOT = "https://developer.download.nvidia.com/compute/cuda/redist"
-$PLATFORM = "windows-x86_64"
 
-# So far, the mainifests all follow the same pattern, so no need for a list of known cuda versions (yet)
+# Detect the platform architecture (x86_64 or arm, assuming must be one of the two)
+$isArm = ($env:PROCESSOR_ARCHITEW6432, $env:PROCESSOR_ARCHITECTURE -ne $null)[0] -eq "ARM64"
+$PLATFORM = ("windows-x86_64", "windows-arm64")[$isArm]
+
+# So far, the manifests all follow the same pattern, so no need for a list of known cuda versions (yet)
 
 # Cuda pacakges to install, separate name conversions may be required
 $CUDA_PACKAGES_IN = @(
@@ -63,6 +66,9 @@ Foreach ($package in $CUDA_PACKAGES_IN) {
     } elseif($package -eq "libnvvm" -and [version]$CUDA_VERSION_FULL -lt [version]"13.0") {
         # nvvm is a from CUDA 13.0, otherwise it should be skipped.
         continue
+    } elseif($package -eq "cuda_cccl" -and [version]$CUDA_VERSION_FULL -ge [version]"13.3.0") {
+        # cuda_cccl is cccl from 13.3.0
+        $package="cccl"
     }
     $CUDA_PACKAGES += "$($package)"
 }
@@ -75,7 +81,7 @@ $CUDA_REDIST_MANIFEST_URL="$REDIST_ROOT/redistrib_$($CUDA_VERSION_FULL).json"
 # Build the cuda toolkit directory
 $CUDA_TOOLKIT_DIR = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v$($CUDA_MAJOR).$($CUDA_MINOR)"
 
-# Find where visual studio is and where the build customiszation files should go.
+# Find where visual studio is and where the build customiszation files should go (Program Files (x86) still used on ARM64...)
 $vswherePath = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs_path = & $vswherePath -latest -property installationPath
 $vs_version = & $vswherePath -latest -property installationVersion
