@@ -127,6 +127,7 @@ jobs:
       run: >
         cmake . -B "${{ env.BUILD_DIR }}"
         -G Ninja
+        -DCMAKE_BUILD_TYPE="${{ env.CONFIG }}"
         -Werror=dev
         -DCMAKE_WARN_DEPRECATED="OFF"
         -DCMAKE_C_COMPILER=clang.exe
@@ -148,16 +149,16 @@ jobs:
 
     - name: Build static library
       working-directory: ${{ env.BUILD_DIR }}
-      run: cmake --build . --config ${{ env.CONFIG }} --target flamegpu --verbose -j `nproc`
+      run: cmake --build . --target flamegpu --verbose -j `nproc`
 
     - name: Build tests
       if: ${{ env.FLAMEGPU_BUILD_TESTS == 'ON' }}
       working-directory: ${{ env.BUILD_DIR }}
-      run: cmake --build . --config ${{ env.CONFIG }} --target tests --verbose -j `nproc`
+      run: cmake --build . --target tests --verbose -j `nproc`
 
     - name: Build all remaining targets
       working-directory: ${{ env.BUILD_DIR }}
-      run: cmake --build . --config ${{ env.CONFIG }} --target ALL_BUILD --verbose -j `nproc`
+      run: cmake --build . --target ALL_BUILD --verbose -j `nproc`
 
     - name: Configure Individual example
       if: ${{ env.INDIVIDUAL_EXAMPLE != '' }}
@@ -165,6 +166,7 @@ jobs:
       run: >
         cmake . -B "${{ env.BUILD_DIR }}"
         -G Ninja
+        -DCMAKE_BUILD_TYPE="${{ env.CONFIG }}"
         -Werror=dev
         -DCMAKE_WARN_DEPRECATED="OFF"
         -DCMAKE_C_COMPILER=clang.exe
@@ -182,5 +184,5 @@ jobs:
     - name: Build Individual example
       if: ${{ env.INDIVIDUAL_EXAMPLE != '' }}
       working-directory: examples/cpp/${{ env.INDIVIDUAL_EXAMPLE }}/${{ env.BUILD_DIR }}
-      run: cmake --build . --config ${{ env.CONFIG }} --target ${{ env.INDIVIDUAL_EXAMPLE }} --verbose -j `nproc`
+      run: cmake --build . --target ${{ env.INDIVIDUAL_EXAMPLE }} --verbose -j `nproc`
 
