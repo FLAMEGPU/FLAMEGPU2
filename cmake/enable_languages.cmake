@@ -163,6 +163,14 @@ macro(flamegpu_enable_languages)
             if (CMAKE_HIP_COMPILER)
                 # Enable HIP if it was found
                 enable_language(HIP)
+
+                # -fuse-ld=ldd-link causes linker failures with atleast HIP 7.14 on windows with CMake 4.5.0, reportedly 4.3.0 or newer but not sure.
+                if(WIN32 AND CMAKE_HIP_COMPILER_ID STREQUAL "Clang")
+                    string(REPLACE "-fuse-ld=lld-link" "-fuse-ld=lld" CMAKE_HIP_LINK_FLAGS "${CMAKE_HIP_LINK_FLAGS}")
+                    string(REPLACE "-fuse-ld=lld-link" "-fuse-ld=lld" CMAKE_HIP_LINK_EXECUTABLE "${CMAKE_HIP_LINK_EXECUTABLE}")
+                    string(REPLACE "-fuse-ld=lld-link" "-fuse-ld=lld" CMAKE_HIP_CREATE_SHARED_LIBRARY "${CMAKE_HIP_CREATE_SHARED_LIBRARY}")
+                endif()
+
             else()
                 # If HIP could not be found, a fatal error is raised
                 message(FATAL_ERROR 
