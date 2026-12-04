@@ -62,9 +62,9 @@ if(NOT TARGET tinyxml2)
     set_target_properties(tinyxml2 PROPERTIES
         COMPILE_DEFINITIONS "TINYXML2_EXPORT"
     )
-    if(MSVC)
+    if(WIN32)
         target_compile_definitions(tinyxml2 PUBLIC -D_CRT_SECURE_NO_WARNINGS)
-    endif(MSVC)
+    endif(WIN32)
 
     # Suppress warnigns from this target.
     include(${CMAKE_CURRENT_LIST_DIR}/../warnings.cmake)
