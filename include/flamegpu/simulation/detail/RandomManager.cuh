@@ -36,7 +36,7 @@ class RandomManager {
     /**
      * Calls resize() during simulation execution to resize device random array
      */
-    friend class CUDASimulation;  // bool CUDASimulation::step(const Simulation&)
+    friend class flamegpu::CUDASimulation;  // bool CUDASimulation::step(const Simulation&)
  public:
     /**
      * Creates the random manager and calls reseed() with the return value from seedFromTime()
