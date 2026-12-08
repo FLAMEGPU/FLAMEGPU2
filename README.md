@@ -61,6 +61,7 @@ See the template repositories for further information on their use.
 ### Binaries
 
 Python Binary wheels are available via `pip` from [whl.flamegpu.com](https://whl.flamegpu.com), or they can be downloaded for installation from [Releases](https://github.com/FLAMEGPU/FLAMEGPU2/releases/).
+Wheels use the Python3 Stable API (`abi3`), allowing a single binary wheel to be used against multiple python versions.
 
 > [!WARNING]
 > - Wheels are not currently manylinux compliant ([#647](https://github.com/FLAMEGPU/FLAMEGPU2/issues/647)).
@@ -77,7 +78,7 @@ FLAME GPU 2 can be built from source using [CMake](https://cmake.org/) on all su
 Building FLAME GPU from source has the following requirements:
 
 + [git](https://git-scm.com/)
-+ [CMake](https://cmake.org/download/) `>= 3.25.2`
++ [CMake](https://cmake.org/download/) `>= 3.26.0`
 + CUDA or ROCm installation with a compatible C++20 host-compiler and build system:
   | Hardware | OS | GPU Toolkit | Supported Compilers / Toolchains |
   |:---------|:---|:----------|:---------------------------------|
@@ -107,9 +108,8 @@ A number of optional dependencies may also be required for some features / targe
 
 + [Python](https://www.python.org/) `>= 3.10` for python integration
   + With `setuptools`, `wheel`, `build` and optionally `venv` python packages installed
-+ [swig](http://www.swig.org/) `>= 4.1.0` for python integration (with c++20 support)
-  + Swig >= `4.1.0` will be automatically downloaded by CMake if not provided (if possible).
-  + Swig `4.2.0` and `4.2.1` is known to encounter issues in some cases. Consider using an alternate SWIG version
++ [swig](http://www.swig.org/) `>= 4.3.0` for python integration (with c++20 support)
+  + Swig >= `4.3.0` will be automatically downloaded by CMake if not provided (if possible).
 
 ##### Visualisation
 
@@ -215,6 +215,7 @@ cmake --build build --target all
 | `FLAMEGPU_BUILD_PYTHON`              | `ON`/`OFF`                  | Enable Python target `pyflamegpu` via Swig. Default `OFF`. Python packages `setuptools`, `build` & `wheel` required |
 | `FLAMEGPU_BUILD_PYTHON_VENV`         | `ON`/`OFF`                  | Use a python `venv` when building the python Swig target. Default `ON`. Python package `venv` required     |
 | `FLAMEGPU_BUILD_PYTHON_PATCHELF`     | `ON`/`OFF`                  | Under linux, Use `patchelf` to remove explicit runtime dependency on versioned `libnvrtc-builtins.so` for `pyflamegpu`. Default `OFF`. `patchelf` required |
+| `FLAMEGPU_BUILD_PYTHON_ABI3`         | `ON`/`OFF`                  | Build `pyflamegpu` using the python stable ABI (`abi3`). Default `ON` |
 | `FLAMEGPU_BUILD_TESTS`               | `ON`/`OFF`                  | Build the C++/CUDA test suite. Default `OFF`.                                                              |
 | `FLAMEGPU_BUILD_TESTS_DEV`           | `ON`/`OFF`                  | Build the reduced-scope development test suite. Default `OFF`                                              |
 | `FLAMEGPU_ENABLE_GTEST_DISCOVER`     | `ON`/`OFF`                  | Run individual CUDA C++ tests as independent `ctest` tests. This dramatically increases test suite runtime. Default `OFF`. |

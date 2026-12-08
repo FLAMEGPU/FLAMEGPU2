@@ -40,4 +40,9 @@ setup(
   },
   install_requires=[
   ],
+  options={
+    "bdist_wheel": {
+      "py_limited_api": @FLAMEGPU_PYTHON_LIMITED_API@,
+    }
+  },
 )

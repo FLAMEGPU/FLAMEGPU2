@@ -1,17 +1,26 @@
-# Minimum CMake version 3.25.2 for CUDA --std=c++20
-cmake_minimum_required(VERSION 3.25.2...4.3.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.26.0...4.3.0 FATAL_ERROR)
 
 include(FetchContent)
 
 # Ensure custom Find* modules are avialable
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/../cmake/modules/ ${CMAKE_MODULE_PATH})
 
+# Add an option to allow opt-out of abi3 (for potential abi3t builds). This must be before find_package(Python3)
+option(FLAMEGPU_BUILD_PYTHON_ABI3 "Build pyflamegpu using the python stable ABI (abi3)" ON)
+mark_as_advanced(FLAMEGPU_BUILD_PYTHON_ABI3)
+
 # Find Python3, optionally an exact version for windows CI, or use in manylinux
 if(PYTHON3_EXACT_VERSION)
     set(PYTHON3_EXACT_VERSION_ARG ${PYTHON3_EXACT_VERSION} EXACT)
 endif()
 # CMake > 3.18 can use Development.Module rather than development
-find_package(Python3 ${PYTHON3_EXACT_VERSION_ARG} REQUIRED COMPONENTS Interpreter Development.Module)
+# CMake >= 3.26 adds development.SABIModules, which makes use of the stable python ABI simpler
+if(FLAMEGPU_BUILD_PYTHON_ABI3)
+    set(developmentModuleName "Development.SABIModule")
+else()
+    set(developmentModuleName "Development.Module")
+endif()
+find_package(Python3 ${PYTHON3_EXACT_VERSION_ARG} REQUIRED COMPONENTS Interpreter ${developmentModuleName})
 unset(PYTHON3_EXACT_VERSION_ARG)
 message(STATUS "Python found at " ${Python3_EXECUTABLE})
 
@@ -19,10 +28,11 @@ message(STATUS "Python found at " ${Python3_EXECUTABLE})
 # Swig >= 4.1.0 is required for C++20
 # Swig 4.2.0 is very broken for FLAME GPU 2
 # Swig 4.2.1 does not allow != / == comparisons against None
+# SWIG >= 4.2.0 required for abi3, but 4.2 is problematic for us, so we require 4.3.0
 # Swig 4.3.0 is potentially required for Python 3.13 support 
-set(FLAMEGPU_SWIG_MINIMUM 4.1.0 CACHE STRING "Minimum version of SWIG to search for via CMake find_package")
+set(FLAMEGPU_SWIG_MINIMUM 4.3.0 CACHE STRING "Minimum version of SWIG to search for via CMake find_package")
 mark_as_advanced(FLAMEGPU_SWIG_MINIMUM)
-set(FLAMEGPU_SWIG_DOWNLOAD 4.1.0 CACHE STRING "Version of SWIG to download if the minimum required SWIG is not found")
+set(FLAMEGPU_SWIG_DOWNLOAD 4.3.0 CACHE STRING "Version of SWIG to download if the minimum required SWIG is not found")
 mark_as_advanced(FLAMEGPU_SWIG_DOWNLOAD)
 # Use an option to control if minimum or exact swig should be found.
 option(FLAMEGPU_SWIG_EXACT "Require the exact version of SWIG specified in FLAMEGPU_SWIG_MINIMUM. This enables downgrading swig." OFF)
