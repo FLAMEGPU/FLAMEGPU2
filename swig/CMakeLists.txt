@@ -5,13 +5,22 @@ include(FetchContent)
 # Ensure custom Find* modules are avialable
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/../cmake/modules/ ${CMAKE_MODULE_PATH})
 
+# Add an option to allow opt-out of abi3 (for potential abi3t builds). This must be before find_package(Python3)
+option(FLAMEGPU_BUILD_PYTHON_ABI3 "Build pyflamegpu using the python stable ABI (abi3)" ON)
+mark_as_advanced(FLAMEGPU_BUILD_PYTHON_ABI3)
+
 # Find Python3, optionally an exact version for windows CI, or use in manylinux
 if(PYTHON3_EXACT_VERSION)
     set(PYTHON3_EXACT_VERSION_ARG ${PYTHON3_EXACT_VERSION} EXACT)
 endif()
 # CMake > 3.18 can use Development.Module rather than development
 # CMake >= 3.26 adds development.SABIModules, which makes use of the stable python ABI simpler
-find_package(Python3 ${PYTHON3_EXACT_VERSION_ARG} REQUIRED COMPONENTS Interpreter Development.SABIModule)
+if(FLAMEGPU_BUILD_PYTHON_ABI3)
+    set(developmentModuleName "Development.SABIModule")
+else()
+    set(developmentModuleName "Development.Module")
+endif()
+find_package(Python3 ${PYTHON3_EXACT_VERSION_ARG} REQUIRED COMPONENTS Interpreter ${developmentModuleName})
 unset(PYTHON3_EXACT_VERSION_ARG)
 message(STATUS "Python found at " ${Python3_EXECUTABLE})
 
