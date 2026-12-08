@@ -26,7 +26,7 @@ jobs:
   build:
     runs-on: ${{ matrix.cudacxx.os }}
     # Run steps inside a manylinux container.
-    container: quay.io/pypa/manylinux_2_28_x86_64
+    container: quay.io/pypa/${{ matrix.cudacxx.manylinux }}
     strategy:
       fail-fast: false
       # Multiplicative build matrix
@@ -38,11 +38,25 @@ jobs:
             cuda_arch: "75"
             hostcxx: gcc-toolset-13
             os: ubuntu-24.04
+            manylinux: manylinux_2_28_x86_64
           # CUDA 12
           - cuda: "12.4"
             cuda_arch: "50"
             hostcxx: gcc-toolset-12
             os: ubuntu-24.04
+            manylinux: manylinux_2_28_x86_64
+            # CUDA 13
+          - cuda: "13.0"
+            cuda_arch: "75"
+            hostcxx: gcc-toolset-13
+            os: ubuntu-24.04-arm
+            manylinux: manylinux_2_28_aarch64
+          # CUDA 12
+          - cuda: "12.4"
+            cuda_arch: "50"
+            hostcxx: gcc-toolset-12
+            os: ubuntu-24.04-arm
+            manylinux: manylinux_2_28_aarch64
         python:
           - "3.14"
         config:
@@ -59,8 +73,7 @@ jobs:
     env:
       # Control if the wheel should be repaired. This will fail until .so's are addressed
       AUDITWHEEL_REPAIR: "OFF"
-      MANYLINUX: "manylinux_2_28"
-      ARCH: "x86_64"
+      MANYLINUX: ${{ matrix.cudacxx.manylinux }}
       # Control if static GLEW should be built and used or not.
       USE_STATIC_GLEW: "ON"
       # Compute the wheelhouse name which should be unique within the matrix. This must be unique per build matrix/job combination
@@ -181,7 +194,7 @@ jobs:
     - name: Run auditwheel repair
       if: ${{ env.AUDITWHEEL_REPAIR == 'ON' }}
       working-directory: ${{ env.BUILD_DIR }}
-      run: auditwheel repair --plat ${{ env.MANYLINUX }}_${{ env.ARCH }} lib/${{ env.CONFIG }}/python/dist/*whl -w lib/${{ env.CONFIG }}/python/dist
+      run: auditwheel repair --plat ${{ env.MANYLINUX }} lib/${{ env.CONFIG }}/python/dist/*whl -w lib/${{ env.CONFIG }}/python/dist
 
     # Upload wheel artifacts to the job on GHA, with a short retention
     # Use a unique name per job matrix run, to avoid a risk of corruption according to the docs (although it should work with unique filenames)
