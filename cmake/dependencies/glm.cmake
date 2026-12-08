@@ -4,42 +4,29 @@
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/modules/ ${CMAKE_MODULE_PATH})
 include(FetchContent)
 
+# Try to prevent GLM CMakeLists.txt from adding unwanted cmake targets / install rules
+set(GLM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLM_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
+
 # Bumped to latest release as of 2026-04-30 for HIP support
 # Specify an invalid SOURCE_SUBDIR to prevent FetchContent_MakeAvailable from adding the CMakeLists.txt
+# Find compatible GLMs with 1.0.3 as the minimum version, else fetch and add_subdirectory
 FetchContent_Declare(
     glm
     URL            "https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip"
-    SOURCE_SUBDIR "do_not_use_add_subirectory"
     SYSTEM
+    FIND_PACKAGE_ARGS 1.0.3 CONFIG
 )
-FetchContent_GetProperties(glm)
 FetchContent_MakeAvailable(glm)
 
-if (NOT TARGET glm::glm)
-    # glm CMake wants to generate the find file in a system location, so handle it manually
-    # Find the path, just incase
-    find_path(glm_INCLUDE_DIRS
-    NAMES
-        glm/glm.hpp
-    PATHS
-        ${glm_SOURCE_DIR}
-    NO_CACHE
-    )
-    if(glm_INCLUDE_DIRS)
-        # Define an imported interface target
-        add_library(glm::glm INTERFACE IMPORTED)
-        # Specify the location of the headers (but actually the parent dir, so include <glm/glm.hpp> can be used.)
-        target_include_directories(glm::glm INTERFACE "${glm_INCLUDE_DIRS}")
-    else()
-        message(FATAL_ERROR "Error during creation og `glm::glm` target. Could not find glm/glm.hpp")
-    endif()
-    unset(glm_INCLUDE_DIRS)
-endif()
-
 # Mark some CACHE vars advanced for a cleaner GUI
-mark_as_advanced(FETCHCONTENT_QUIET)
-mark_as_advanced(FETCHCONTENT_BASE_DIR)
-mark_as_advanced(FETCHCONTENT_FULLY_DISCONNECTED)
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED)
-mark_as_advanced(FETCHCONTENT_SOURCE_DIR_GLM)
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED_GLM)
+mark_as_advanced(
+    FETCHCONTENT_QUIET
+    FETCHCONTENT_BASE_DIR
+    FETCHCONTENT_FULLY_DISCONNECTED
+    FETCHCONTENT_UPDATES_DISCONNECTED
+    FETCHCONTENT_SOURCE_DIR_GLM
+    FETCHCONTENT_UPDATES_DISCONNECTED_GLM
+    GLM_BUILD_TESTS
+    GLM_BUILD_INSTALL
+)

@@ -10,10 +10,6 @@ project(FLAMEGPU LANGUAGES NONE)
 # Ensure this is not an in-source build
 include(${FLAMEGPU_ROOT}/cmake/OutOfSourceOnly.cmake)
 
-# Don't create installation scripts (and hide CMAKE_INSTALL_PREFIX from cmake-gui)
-set(CMAKE_SKIP_INSTALL_RULES TRUE)
-set(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" CACHE INTERNAL ""  FORCE)
-
 # Include a CMake file which handles language support selection, choosing between CUDA, HIP, or documentation only.
 include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)
 
@@ -63,6 +59,10 @@ option(FLAMEGPU_BUILD_TESTS "Enable building tests" OFF)
 
 # Option to enable the development tests target, test_dev. This is independant from FLAMEGPU_BUILD_TESTS
 option(FLAMEGPU_BUILD_TESTS_DEV "Enable building test_dev" OFF)
+
+# Advanced option to enable/disable installation targets. Enabled by default only when PROJECT_IS_TOP_LEVEL
+option(FLAMEGPU_ENABLE_INSTALL "Generate CMake install targets for FLAMEGPU2" ${PROJECT_IS_TOP_LEVEL})
+mark_as_advanced(FLAMEGPU_ENABLE_INSTALL)
 
 # If a mutli-config generator is beign used, and swig / python bindings are enabled, then CMake must be >= 3.20 not >= 3.18 due to cmake limitations.
 if(FLAMEGPU_BUILD_PYTHON AND "${CMAKE_VERSION}" VERSION_LESS "3.20")
