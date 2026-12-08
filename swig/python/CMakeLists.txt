@@ -419,8 +419,21 @@ endif()
 # Define a custom target, with the name intended to be invoked by users (i.e. pyflamegpu)
 # This copies the generated .pyd/.so file produces by swig into the appropriate directory, and builds the wheel.
 # Ideally the .pyd/so copy would be a custom_command which specifies the OUTPUT, but this is not possible due to TARGET genex's not being available for use in OUTPUTS or BYPRODUCTS, which is unlikely to be fixed in CMake.
+# Uses a cmake script to clean up stale pyflamegpu shared libs in ${PYTHON_LIB_OUTPUT_DIRECTORY}/src/ to avoid pacaking multiple .so files if the name changes (i.e. abi3.so vs .so)
+# Due to mutli-config generators (visual studio) this is a bit grim
+set(PYTHON_CLEAN_STALE_LIBS_HELPER "${PYTHON_LIB_TEMP_DIRECTORY}/clean_stale_extensions.cmake")
+file(WRITE "${PYTHON_CLEAN_STALE_LIBS_HELPER}"
+"file(GLOB stale_shared_libs \"\${DIR}/_${PYTHON_MODULE_NAME}*${CMAKE_SHARED_MODULE_SUFFIX}\")
+if(stale_shared_libs)
+  file(REMOVE \${stale_shared_libs})
+endif()
+")
 add_custom_target(${PYTHON_MODULE_TARGET_NAME}
   ALL
+  # Execute the cleanup helper script to remove copied shared libs that may have changed names
+  COMMAND ${CMAKE_COMMAND} -DDIR=src/${PYTHON_MODULE_NAME} -P "${PYTHON_CLEAN_STALE_LIBS_HELPER}"
+  # Purge the python lib build directory (which is created / owned by python -m build)
+  COMMAND ${CMAKE_COMMAND} -E rm -rf build
   # Copy the python .pyd/.so file to the working dir
   COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${PYTHON_SWIG_TARGET_NAME}> src/${PYTHON_MODULE_NAME}/$<TARGET_FILE_NAME:${PYTHON_SWIG_TARGET_NAME}>
   # Build the wheel in the working dir
