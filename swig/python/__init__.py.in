@@ -1,32 +1,100 @@
 # Notify @PYTHON_MODULE_NAME@ of where to find RTC headers (This must occur before module load)
-import os, sys, pathlib, subprocess
+import os, re, sys, pathlib, subprocess, warnings
 if not "FLAMEGPU_INC_DIR" in os.environ or not "FLAMEGPU2_INC_DIR" in os.environ:
     os.environ["FLAMEGPU_INC_DIR"] = str(pathlib.Path(__file__).resolve().parent / "include")
 else:
   print("@PYTHON_MODULE_NAME@ warning: env var 'FLAMEGPU_INC_DIR' is present, RTC headers may be incorrect.", file=sys.stderr)
-  
-# Some Windows users have dll load failed, because Python can't find nvrtc
-# It appears due to a combination of Python and Anaconda versions
-# Python 3.8+ requires DLL loads to be manually specified with os.add_dll_directory()
-# Anaconda however appears to do things differently, so it may work without all this
-if os.name == 'nt' and hasattr(os, 'add_dll_directory') and callable(getattr(os, 'add_dll_directory')):
-  CUDA_VERSION_MAJOR = @CUDAToolkit_VERSION_MAJOR@
-  CUDA_VERSION_MINOR = @CUDAToolkit_VERSION_MINOR@
-  NVRTC_DLL_NAME = ''
-  if CUDA_VERSION_MAJOR > 11:
-    NVRTC_DLL_NAME = 'nvrtc64_%d0_0.dll'%(CUDA_VERSION_MAJOR)
-  elif CUDA_VERSION_MAJOR == 11 and CUDA_VERSION_MINOR >= 2:
-    NVRTC_DLL_NAME = 'nvrtc64_112_0.dll'
-  else: # Prior to cuda 10 _0 (patch?) wasn't included, but we don't support those anyway
-    NVRTC_DLL_NAME = 'nvrtc64_%d%d_0.dll'%(CUDA_VERSION_MAJOR, CUDA_VERSION_MINOR)
+
+
+# Try and use cuda-pathfinder (if installed) to find relevant CUDA headers and dynamic libraries so they can be used preferentially over system provided ones
+def _handle_python_cuda_libs_headers() -> bool:
+  # Early exit if cuda.pathfinder is not avialable.
   try:
-    # Find the default location of this on windows path
-    where_result = subprocess.check_output(['where', NVRTC_DLL_NAME]).split(b'\r\n')[0].decode("utf-8") 
-    where_directory = pathlib.Path(where_result).resolve().parent
-    # Add it to the dll load path
-    os.add_dll_directory(where_directory)
-  except subprocess.CalledProcessError:
-    print("@PYTHON_MODULE_NAME@ warning: %s was not found, if 'dll load failed' occurs it may be necessary to manually call os.add_dll_directory() prior to importing pyflamegpu."%(NVRTC_DLL_NAME), file=sys.stderr)
+    from cuda.pathfinder import DynamicLibNotFoundError, find_nvidia_header_directory, load_nvidia_dynamic_lib
+  except ImportError:
+    # early exit if cuda.pathfinder is not available
+    return False
+
+  # cuda.pathfinder does not look for a version, just the first one it finds
+  # We need the same major version (possible >= major.minor?)
+  # If we load cuda to call the api method, we cannot un-load it if it's the wrong one, so parse cuda.h
+  cuda_h_path = pathlib.Path(find_nvidia_header_directory("cudart")) / "cuda.h"
+  if cuda_h_path.is_file():
+    version_pattern = re.compile(r"^#define\s+CUDA_VERSION\s+(\d+)")
+    with cuda_h_path.open("r", encoding="utf-8", errors="ignore") as f:
+      for line in f:
+        if match := version_pattern.match(line):
+          found_version_int = int(match.group(1))
+          found_version_major = found_version_int // 1000
+          PYFLAMEGPU_CUDA_VERSION_MAJOR = @CUDAToolkit_VERSION_MAJOR@
+          # If the version does not match, we do not want to set include dirs or load modules
+          # Arguably we should also error gracefully at this point, but maybe env variables will still allow this to work? 
+          if found_version_major != PYFLAMEGPU_CUDA_VERSION_MAJOR:
+            found_version_minor = (found_version_int % 1000) // 10
+            PYFLAMEGPU_CUDA_VERSION_MINOR = @CUDAToolkit_VERSION_MINOR@
+            # Todo: decide if this should be an exception or just the warning.
+            warning_str = f"pyflamegpu was built with CUDA {PYFLAMEGPU_CUDA_VERSION_MAJOR}.{PYFLAMEGPU_CUDA_VERSION_MINOR}, but cuda-pathfinder found CUDA {found_version_major}.{found_version_minor}. Falling back to CUDA from CUDA_PATH/CUDA_HOME & RTC errors may be encountered"
+            # Emit the warning, stacklevel=3 maps to the calling site (but may need modifying if this code is moved/changed)
+            warnings.warn(warning_str, RuntimeWarning, stacklevel=3)
+            # return early
+            return False
+
+  # Build a list of include directories for the gpu backend toolkit to forward onto _pyflamegpu.so via the FLAMEGPU_BACKEND_INC_DIRS env variable
+  # CUDA 12 on pypi has split include dirs, so must find all the components we require for RTC.
+  REQUIRED_SUBPACKAGES_INCLUDE_DIRS = ("cudart", "cccl", "curand", "nvrtc")
+  cuda_inc_dirs: list[str] = []
+  for lib_name in REQUIRED_SUBPACKAGES_INCLUDE_DIRS:
+    # if the lib_name is 
+    lib_path: str | None = find_nvidia_header_directory(lib_name)
+    if lib_path is not None:
+      # store the abs path to the include dir
+      cuda_inc_dirs.append(str(pathlib.Path(lib_path).resolve()))
+  
+  if len(cuda_inc_dirs) > 0:
+    # Store the ordered list (dupes removed via a dict) in a string which can be stored in an env var, which _pyflamegpu.so will consume
+    cuda_inc_dir_str = os.pathsep.join(list(dict.fromkeys(cuda_inc_dirs)))
+    os.environ["FLAMEGPU_BACKEND_INC_DIRS"] = cuda_inc_dir_str
+
+  # Load each shared object file we expect to need, to ensure the python-packaged version is used.
+  # CCCL is header only.
+  # Todo: I don't think we actually have a NEEDED against curand.so
+  REQUIRED_SUBPACKAGES_LIBS = ("cudart", "nvrtc", "curand")
+  for lib_name in REQUIRED_SUBPACKAGES_LIBS:
+    try:
+      # returns a handle to the lib, but we are never supposed to close it (see cuda.pathfinder docs)
+      load_nvidia_dynamic_lib(lib_name)
+    except DynamicLibNotFoundError:
+      # Silently consume any dynamic lib loading errors. 
+      # TODO: A warning may be worthwhile? Maybe should return False?
+      pass
+  return True
+
+preloaded_cuda_libs = _handle_python_cuda_libs_headers()
+
+# TODO: decide if this block is still needed.
+if not preloaded_cuda_libs:
+  # Some Windows users have dll load failed, because Python can't find nvrtc
+  # It appears due to a combination of Python and Anaconda versions
+  # Python 3.8+ requires DLL loads to be manually specified with os.add_dll_directory()
+  # Anaconda however appears to do things differently, so it may work without all this
+  if os.name == 'nt' and hasattr(os, 'add_dll_directory') and callable(getattr(os, 'add_dll_directory')):
+    CUDA_VERSION_MAJOR = @CUDAToolkit_VERSION_MAJOR@
+    CUDA_VERSION_MINOR = @CUDAToolkit_VERSION_MINOR@
+    NVRTC_DLL_NAME = ''
+    if CUDA_VERSION_MAJOR > 11:
+      NVRTC_DLL_NAME = 'nvrtc64_%d0_0.dll'%(CUDA_VERSION_MAJOR)
+    elif CUDA_VERSION_MAJOR == 11 and CUDA_VERSION_MINOR >= 2:
+      NVRTC_DLL_NAME = 'nvrtc64_112_0.dll'
+    else: # Prior to cuda 10 _0 (patch?) wasn't included, but we don't support those anyway
+      NVRTC_DLL_NAME = 'nvrtc64_%d%d_0.dll'%(CUDA_VERSION_MAJOR, CUDA_VERSION_MINOR)
+    try:
+      # Find the default location of this on windows path
+      where_result = subprocess.check_output(['where', NVRTC_DLL_NAME]).split(b'\r\n')[0].decode("utf-8") 
+      where_directory = pathlib.Path(where_result).resolve().parent
+      # Add it to the dll load path
+      os.add_dll_directory(where_directory)
+    except subprocess.CalledProcessError:
+      print("@PYTHON_MODULE_NAME@ warning: %s was not found, if 'dll load failed' occurs it may be necessary to manually call os.add_dll_directory() prior to importing pyflamegpu."%(NVRTC_DLL_NAME), file=sys.stderr)
   
 # module version
 __version__ = '@FLAMEGPU_VERSION_PYTHON@'
@@ -42,4 +110,4 @@ if GLM:
     else:
       print("@PYTHON_MODULE_NAME@ warning: env var 'FLAMEGPU_GLM_INC_DIR' is present, GLM include path may be incorrect.", file=sys.stderr)
       
-del os, sys, pathlib, subprocess
+del os, re, sys, pathlib, subprocess, warnings

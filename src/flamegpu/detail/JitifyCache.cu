@@ -10,7 +10,9 @@
 #include <filesystem>
 #include <vector>
 #include <memory>
+#include <ranges>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <cstdio>
 #include "jitify/jitify2.hpp"
@@ -104,12 +106,53 @@ std::string loadFile(const std::filesystem::path &filepath) {
 }
 
 /**
- * Find the cuda include directory.
+ * Find the cuda include directory and CCCL include directory. 
+ * 
+ * First checks versions which pyflamegpu has found and provided via an env var (FLAMEGPU_BACKEND_INC_DIRS) which includes multiple paths separated by the system platform separator
+ * Then checks CUDA_PATH and CUDA_HOME
+ * Or raises an exception
+ * 
  * Throws exceptions if it can not be found.
  * @return the path to the CUDA include directory.
+ * 
+ * @note: there may be subtle issues if the CCCL is fetched by cmake (but that has always been the case)
  */
-std::string getCUDAIncludeDir() {
-    // Define an array of environment variables to check in order
+std::vector<std::string> getCUDAIncludeDirs() {
+    #ifdef _WIN32
+        constexpr char ENV_PATH_SEPARATOR = ';';
+    #else
+        constexpr char ENV_PATH_SEPARATOR = ':';
+    #endif
+
+    std::vector<std::string> inc_dirs;
+
+    // Check if we have an env variable from pyflamegpu pointing at the python-provided include directories (including CCCL)
+    std::string env_flamegpu_cuda_inc_dirs = std::getenv("FLAMEGPU_BACKEND_INC_DIRS") ? std::getenv("FLAMEGPU_BACKEND_INC_DIRS") : "";
+    if (!env_flamegpu_cuda_inc_dirs.empty()) {
+        for (const auto part : std::string_view(env_flamegpu_cuda_inc_dirs) | std::views::split(ENV_PATH_SEPARATOR)) {
+            std::string_view item(part.begin(), part.end());
+            if (!item.empty()) {
+                std::filesystem::path check_path = std::filesystem::path(item);
+                try {
+                    if (std::filesystem::exists(check_path)) {
+                        inc_dirs.push_back(check_path.string());
+                    }
+                } catch (...) { }
+                // Throw if the value is not empty, but it does not exist. Outside the try catch explicitly.
+            }
+        }
+        // If no include dirs were found (there should be 1 or 2 typically) raise an error
+        if (inc_dirs.empty()) {
+            // TODO: Better exception message?
+            THROW exception::InvalidFilePath("FLAMEGPU_BACKEND_INC_DIRS env variable (from pyflamegpu) did not include valid directories\n FLAMEGPU_BACKEND_INC_DIRS=%s", env_flamegpu_cuda_inc_dirs.c_str());
+        } else {
+            // Otherwise we return at this point, trusting the passed directories contain required files.
+            // TODO: Validate at least a few headers can be found? (and the version in those headers?)
+            return inc_dirs;
+        }
+    }
+
+    // If not yet found (returned), find the CUDA include dir from CUDA_PATH or CUDA_HOME:
     std::array<const std::string, 2> ENV_VARS { "CUDA_PATH", "CUDA_HOME" };
     std::string cuda_include_dir_str = "";
     for (const auto& env_var : ENV_VARS) {
@@ -127,39 +170,29 @@ std::string getCUDAIncludeDir() {
             THROW flamegpu::exception::InvalidFilePath("Error environment variable %s (%s) does not contain a valid CUDA include directory", env_var.c_str(), env_value.c_str());
         }
     }
-    // If none of the search enviornmental variables were useful, throw an exception.
+    // If none of the search environmental variables were useful, throw an exception.
     if (cuda_include_dir_str.empty()) {
         THROW exception::InvalidFilePath("Error could not find CUDA include directory. Please specify using the CUDA_PATH environment variable");
+    } else {
+        inc_dirs.push_back(cuda_include_dir_str);
     }
-    return cuda_include_dir_str;
-}
 
-/**
- * Find the CCCL include directory within the cuda include directory.
- *
- * For CUDA >= 13, this should be the cuda_include_directory / cccl
- * For CUDA <  13, this should just be the cuda_include_directory
- *
- * This is a separate CCCL than used to compile FLAME GPU2 (which may be different than distributed with CUDA) which may be problematic but should be OK (otherwise we'll need to start distributing CCCL)
- *
- * Throws exceptions if the cuda directory cannot be found.
- *
- * @param cuda_include_dir the cuda include directory previously found
- *
- * @return the path to the CCCL include directory, which may just be the same as the cuda include directory
- */
-std::string getCCCLIncludeDir(std::string cuda_include_dir) {
-    // check for the cuda 13 cccl include directory
-    std::string cccl_include_dir_str = cuda_include_dir;
-    std::filesystem::path check_path = std::filesystem::path(cuda_include_dir) / "cccl/";
+    // Then find the CCCL include directory, which for CUDA 13 (or possibly other ways CUDA is redistributed) is in a cccl subdirectory
+    std::string cccl_include_dir_str = cuda_include_dir_str;
+    std::filesystem::path check_path = std::filesystem::path(cuda_include_dir_str) / "cccl/";
     // Use try catch to suppress file permission exceptions etc
     try {
         if (std::filesystem::exists(check_path)) {
             cccl_include_dir_str = check_path.string();
         }
     } catch (...) { }
-    // Return either the cuda_include_dir, or the cuda_include_dir/cccl/
-    return cccl_include_dir_str;
+
+    if (cccl_include_dir_str != cuda_include_dir_str) {
+        inc_dirs.push_back(cccl_include_dir_str);
+    }
+
+    // Return the vector containing both include directory strings.
+    return inc_dirs;
 }
 
 /**
@@ -348,9 +381,8 @@ std::unique_ptr<jitify2::LinkedProgramData> JitifyCache::buildProgram(
     const std::string &dynamic_header,
     const std::string &name_expression) {
     flamegpu::util::nvtx::Range range{"JitifyCache::preprocessKernel"};
-    // find and validate the cuda include directory via CUDA_PATH or CUDA_HOME.
-    static const std::string cuda_include_dir = getCUDAIncludeDir();
-    static const std::string cccl_include_dir = getCCCLIncludeDir(cuda_include_dir);
+    // find and validate the cuda include directories from FLAMEGPU_BACKEND_INC_DIRS, CUDA_PATH or CUDA_HOME.
+    static const std::vector<std::string> cuda_include_dirs = getCUDAIncludeDirs();
     // find and validate the the flamegpu include directory
     static std::string flamegpu_include_dir_envvar;
     static const std::string flamegpu_include_dir = getFLAMEGPUIncludeDir(flamegpu_include_dir_envvar);
@@ -364,12 +396,9 @@ std::unique_ptr<jitify2::LinkedProgramData> JitifyCache::buildProgram(
     // fpgu include directory
     options.push_back(std::string("-I" + std::string(flamegpu_include_dir)));
 
-    // cuda include directory (via CUDA_PATH)
-    options.push_back(std::string("-I" + cuda_include_dir));
-
-    // cccl include directory (if it is not the cuda_include_dir, i.e. CUDA 13+)
-    if (cccl_include_dir != cuda_include_dir) {
-        options.push_back(std::string("-I" + cccl_include_dir));
+    // cuda & cccl include directories (via FLAMEGPU_BACKEND_INC_DIRS/CUDA_PATH/CUDA_HOME)
+    for (const auto& inc_dir : cuda_include_dirs) {
+        options.push_back(std::string("-I") + inc_dir);
     }
 
     // Add user specified include paths
