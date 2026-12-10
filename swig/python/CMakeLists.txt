@@ -24,6 +24,13 @@ mark_as_advanced(FLAMEGPU_BUILD_PYTHON_LOCALVERSION)
 option(FLAMEGPU_BUILD_PYTHON_PATCHELF "Use PATCHELF to remove a runtime dependency on libnvrtc-builtins.so" OFF)
 mark_as_advanced(FLAMEGPU_BUILD_PYTHON_PATCHELF)
 
+# Define an option to make pyflamegpu depend on other packages which provide runtime dependencies (GPU toolkit & associated packages, other runtime deps).
+# Use ON for builds that should be distributed, vs OFF for local-only versions.
+# Todo: This may not be the best name for this option.
+# Todo: Consider if ON or OFF is the better default.
+option(FLAMEGPU_BUILD_PYTHON_BUNDLE_RUNTIME_DEPS "Add pyflamegpu dependencies on packages which provide non-python dependencies or support their use (e.g. cuda-toolkit & cuda-pathfinder)" OFF)
+mark_as_advanced(FLAMEGPU_BUILD_PYTHON_BUNDLE_RUNTIME_DEPS)
+
 # Get the root of the repository to find other CMake files etc.
 get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../ REALPATH)
 
@@ -212,6 +219,27 @@ foreach(PYTHON_CODEGEN_FILE IN LISTS PYTHON_CODEGEN_SRC_FILES)
   set(FLAMEGPU_CODEGEN_INCLUDE_CLEAN "${FLAMEGPU_CODEGEN_INCLUDE_CLEAN}'${FPYTHON_CODEGEN_FILE_CLEAN}', ")
   unset(PYTHON_CODEGEN_FILE_CLEAN)
 endforeach()
+
+# If enabled, add dependencies on other python packages that provide (/ support) other runtime dependencies, e.g. cuda-toolkit.
+# This is optional so that we can locally build without the test/dev venv downloading these every time
+set(FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES "")
+if(FLAMEGPU_BUILD_PYTHON_BUNDLE_RUNTIME_DEPS)
+
+  # If using CUDA, add a dependency on relevant cuda-toolkit subpackages and cuda-pathfinder
+  if(CMAKE_CUDA_COMPILER_LOADED)
+    # Depend on cuda-toolkit and it's subpackages, using the current major.minor as the minimum, and major+1 as maximum?
+    math(EXPR CUDAToolkit_VERSION_NEXT_MAJOR "${CUDAToolkit_VERSION_MAJOR} + 1")
+    list(APPEND FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES "'cuda-toolkit[cudart,cccl,curand,nvrtc]>=${CUDAToolkit_VERSION_MAJOR}.${CUDAToolkit_VERSION_MINOR},<${CUDAToolkit_VERSION_NEXT_MAJOR}'")
+
+    # Note the cuda-pathfinder is versioned independently of cuda-toolkit & supports 2 major CTKs. There may be issues when CUDA 14 is released.
+    # Guessing/hoping that will be timed with a major version bump.
+    # Todo: Unsure what the final minimum version we depend on should be. 1.9.0 has some potentialyl relevant bugfixes (but will require py 3.11+?)
+    list(APPEND FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES "'cuda-pathfinder>=1.8.0,<2'")
+  elseif(CMAKE_HIP_COMPILER_LOADED)
+    message(FATAL_ERROR "HIP pyflamegpu not yet supported")
+  endif()
+endif()
+string(JOIN "," FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES_STR ${FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES})
 
 # Locate and cleanup GLM include files, so they're separated by `", "`
 if(FLAMEGPU_ENABLE_GLM)
