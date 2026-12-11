@@ -15,6 +15,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <cstdio>
+#include <cuda_runtime_api.h>
 #include "jitify/jitify2.hpp"
 
 #include "flamegpu/version.h"
@@ -195,6 +196,65 @@ std::vector<std::string> getCUDAIncludeDirs() {
     return inc_dirs;
 }
 
+/**
+ * Given a set of include directories which should contain the cuda headers, extract the CUDA version of those headers and check it against the CUDA version used at offline compile time - the major version will need to match. 
+ *
+ * @todo need check the nvrtc version at runtime against this? Possibly just needs a matching. Also need to check the nvrtc at runtime is >= the built version.
+ * @todo Linking failed: Dynamically loaded libnvJitLink.so.13 is too old; it is version 13.0, need at least version 13.4. Assuming the libnvjitlink is implicit via libnvrtc?
+ * @todo Shoudl check cuda_runtime_api.h not cuda.h to be consistent (same in __init__.py.in)
+ *
+ * @param cuda_include_dirs include directories from getCUDAIncludeDirs()
+ * @return bool if the version is deemed compatible
+ * @throws exception::VersionMismatch if cuda.h cannot be found/parsed, or the major version differs
+ */
+bool confirmCUDAHeaderVersion(const std::vector<std::string> &cuda_include_dirs) {
+    // this static means on the happy path we only parse once. On the unhappy path it would parse every time (but the raised exception should be fatal)
+    static bool header_version_confirmed = false;
+    if (!header_version_confirmed) {
+        // Extract th offline version major and minor numbers from the cudart baked in at AoT compilation
+        constexpr int OFFLINE_CUDA_VERSION = CUDART_VERSION;
+        constexpr int OFFLINE_CUDA_MAJOR = OFFLINE_CUDA_VERSION / 1000;
+        constexpr int OFFLINE_CUDA_MINOR = (OFFLINE_CUDA_VERSION % 1000) / 10;
+
+        // Use a regular expression to extract the CUDA_VERSION from cuda.h, (assuming it is present in the provided cuda include directories)
+        const std::regex version_pattern(R"(^#define\s+CUDA_VERSION\s+(\d+))");
+        for (const auto &inc_dir : cuda_include_dirs) {
+            const std::filesystem::path cuda_h = std::filesystem::path(inc_dir) / "cuda.h";
+            // Skip over include directories which do not contain cuda.h
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(cuda_h, ec)) {
+                continue;
+            }
+            // Iterate cuda.h line by line till the version match is found, exiting early.
+            std::ifstream f(cuda_h);
+            std::string line;
+            std::smatch match;
+            while (std::getline(f, line)) {
+                if (!std::regex_search(line, match, version_pattern)) {
+                    continue;
+                }
+                // When found, convert to major.minor and check the major value, throwing an exception if a bad value is found
+                const int found_version = std::stoi(match[1].str());
+                const int found_major = found_version / 1000;
+                const int found_minor = (found_version % 1000) / 10;
+                if (found_major != OFFLINE_CUDA_MAJOR) {
+                    THROW exception::VersionMismatch(
+                        "CUDA headers used for RTC (%s, CUDA %d.%d) do not match the major version FLAME GPU was built with (CUDA %d.%d).\n"
+                        "Please ensure a compatible CUDA version is available and set in FLAMEGPU_BACKEND_INC_DIRS (python), CUDA_PATH or CUDA_HOME\n",
+                        cuda_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR
+                    );
+                }
+                header_version_confirmed = true;
+                return header_version_confirmed;
+            }
+            // Fallback error if no CUDA_HEADER version was found (not returned yet)
+            THROW exception::VersionMismatch("Could not extract CUDA_VERSION from '%s'.\n", cuda_h.generic_string().c_str());
+        }
+        // if no cuda.h, we cannot match versions (and stuff will probably not work.)
+        THROW exception::VersionMismatch("Could not find cuda.h in any RTC CUDA include directory, unable to validate CUDA header version.\n");
+    }
+    return header_version_confirmed;
+}
 /**
  * Get the FLAME GPU include directory via the environment variables. 
  * @param env_var_used modified to return the name of the environment variable which was used, if any.
@@ -383,6 +443,8 @@ std::unique_ptr<jitify2::LinkedProgramData> JitifyCache::buildProgram(
     flamegpu::util::nvtx::Range range{"JitifyCache::preprocessKernel"};
     // find and validate the cuda include directories from FLAMEGPU_BACKEND_INC_DIRS, CUDA_PATH or CUDA_HOME.
     static const std::vector<std::string> cuda_include_dirs = getCUDAIncludeDirs();
+    confirmCUDAHeaderVersion(cuda_include_dirs);  // throws if not a major match
+    // Todo: Add an nvrtc version check as awell? 
     // find and validate the the flamegpu include directory
     static std::string flamegpu_include_dir_envvar;
     static const std::string flamegpu_include_dir = getFLAMEGPUIncludeDir(flamegpu_include_dir_envvar);
