@@ -28,7 +28,7 @@ def _handle_python_cuda_libs_headers() -> bool:
           found_version_major = found_version_int // 1000
           PYFLAMEGPU_CUDA_VERSION_MAJOR = @CUDAToolkit_VERSION_MAJOR@
           # If the version does not match, we do not want to set include dirs or load modules
-          # Arguably we should also error gracefully at this point, but maybe env variables will still allow this to work? 
+          # Arguably we should also error gracefully at this point, but maybe env variables will still allow this to work?
           if found_version_major != PYFLAMEGPU_CUDA_VERSION_MAJOR:
             found_version_minor = (found_version_int % 1000) // 10
             PYFLAMEGPU_CUDA_VERSION_MINOR = @CUDAToolkit_VERSION_MINOR@
@@ -44,12 +44,11 @@ def _handle_python_cuda_libs_headers() -> bool:
   REQUIRED_SUBPACKAGES_INCLUDE_DIRS = ("cudart", "cccl", "curand", "nvrtc")
   cuda_inc_dirs: list[str] = []
   for lib_name in REQUIRED_SUBPACKAGES_INCLUDE_DIRS:
-    # if the lib_name is 
     lib_path: str | None = find_nvidia_header_directory(lib_name)
     if lib_path is not None:
       # store the abs path to the include dir
       cuda_inc_dirs.append(str(pathlib.Path(lib_path).resolve()))
-  
+
   if len(cuda_inc_dirs) > 0:
     # Store the ordered list (dupes removed via a dict) in a string which can be stored in an env var, which _pyflamegpu.so will consume
     cuda_inc_dir_str = os.pathsep.join(list(dict.fromkeys(cuda_inc_dirs)))
@@ -64,7 +63,7 @@ def _handle_python_cuda_libs_headers() -> bool:
       # returns a handle to the lib, but we are never supposed to close it (see cuda.pathfinder docs)
       load_nvidia_dynamic_lib(lib_name)
     except DynamicLibNotFoundError:
-      # Silently consume any dynamic lib loading errors. 
+      # Silently consume any dynamic lib loading errors.
       # TODO: A warning may be worthwhile? Maybe should return False?
       pass
   return True
@@ -89,7 +88,7 @@ if not preloaded_cuda_libs:
       NVRTC_DLL_NAME = 'nvrtc64_%d%d_0.dll'%(CUDA_VERSION_MAJOR, CUDA_VERSION_MINOR)
     try:
       # Find the default location of this on windows path
-      where_result = subprocess.check_output(['where', NVRTC_DLL_NAME]).split(b'\r\n')[0].decode("utf-8") 
+      where_result = subprocess.check_output(['where', NVRTC_DLL_NAME]).split(b'\r\n')[0].decode("utf-8")
       where_directory = pathlib.Path(where_result).resolve().parent
       # Add it to the dll load path
       os.add_dll_directory(where_directory)

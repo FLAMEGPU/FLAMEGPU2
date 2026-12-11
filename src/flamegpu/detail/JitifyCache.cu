@@ -107,14 +107,14 @@ std::string loadFile(const std::filesystem::path &filepath) {
 
 /**
  * Find the cuda include directory and CCCL include directory. 
- * 
+ *
  * First checks versions which pyflamegpu has found and provided via an env var (FLAMEGPU_BACKEND_INC_DIRS) which includes multiple paths separated by the system platform separator
  * Then checks CUDA_PATH and CUDA_HOME
  * Or raises an exception
- * 
+ *
  * Throws exceptions if it can not be found.
  * @return the path to the CUDA include directory.
- * 
+ *
  * @note: there may be subtle issues if the CCCL is fetched by cmake (but that has always been the case)
  */
 std::vector<std::string> getCUDAIncludeDirs() {
