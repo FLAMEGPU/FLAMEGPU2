@@ -229,7 +229,12 @@ if(FLAMEGPU_BUILD_PYTHON_BUNDLE_RUNTIME_DEPS)
   if(CMAKE_CUDA_COMPILER_LOADED)
     # Depend on cuda-toolkit and it's subpackages, using the current major.minor as the minimum, and major+1 as maximum?
     math(EXPR CUDAToolkit_VERSION_NEXT_MAJOR "${CUDAToolkit_VERSION_MAJOR} + 1")
-    list(APPEND FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES "'cuda-toolkit[cudart,cccl,curand,nvrtc]>=${CUDAToolkit_VERSION_MAJOR}.${CUDAToolkit_VERSION_MINOR},<${CUDAToolkit_VERSION_NEXT_MAJOR}'")
+    # cudart,nvrtc are direct include and .so/.dll deps
+    # cccl is header only
+    # curand we only *need* the headers at runtime, but it is a .so/.dll too
+    # nvjitlink is a transitive .so/.dll from jitify2 which is dlopen'd (along with nvrtc & cudart)
+    # TODO: >=major.minor,<nextmajor should be fine, but pip isn't driver aware (afiak) so a user may have a cuda 13.x driver, but pip might download cuda 13 > 13.x, resulting in a errors. Users should be able to explicitly install cuda-toolkit to avoid this. We could depend on ==, but then pyflamegpu 13.0 may be incompat with other cuda pacakges. Maybe just needs documenting when this is in the distributed packages? (pip install pyflamegpu==x cuda-toolkit==13.y?)
+    list(APPEND FLAMEGPU_PYTHON_OPTIONAL_RUNTIME_DEPENDENCIES "'cuda-toolkit[cudart,cccl,curand,nvrtc,nvjitlink]>=${CUDAToolkit_VERSION_MAJOR}.${CUDAToolkit_VERSION_MINOR},<${CUDAToolkit_VERSION_NEXT_MAJOR}'")
 
     # Note the cuda-pathfinder is versioned independently of cuda-toolkit & supports 2 major CTKs. There may be issues when CUDA 14 is released.
     # Guessing/hoping that will be timed with a major version bump.

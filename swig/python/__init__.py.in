@@ -41,7 +41,7 @@ def _handle_python_cuda_libs_headers() -> bool:
 
   # Build a list of include directories for the gpu backend toolkit to forward onto _pyflamegpu.so via the FLAMEGPU_BACKEND_INC_DIRS env variable
   # CUDA 12 on pypi has split include dirs, so must find all the components we require for RTC.
-  REQUIRED_SUBPACKAGES_INCLUDE_DIRS = ("cudart", "cccl", "curand", "nvrtc")
+  REQUIRED_SUBPACKAGES_INCLUDE_DIRS = ("cudart", "cccl", "curand", "nvrtc", "nvjitlink")
   cuda_inc_dirs: list[str] = []
   for lib_name in REQUIRED_SUBPACKAGES_INCLUDE_DIRS:
     lib_path: str | None = find_nvidia_header_directory(lib_name)
@@ -57,7 +57,8 @@ def _handle_python_cuda_libs_headers() -> bool:
   # Load each shared object file we expect to need, to ensure the python-packaged version is used.
   # CCCL is header only.
   # Todo: I don't think we actually have a NEEDED against curand.so
-  REQUIRED_SUBPACKAGES_LIBS = ("cudart", "nvrtc", "curand")
+  # nvjitlink is used by jitify2 via dlopen
+  REQUIRED_SUBPACKAGES_LIBS = ("cudart", "nvrtc", "curand", "nvjitlink")
   for lib_name in REQUIRED_SUBPACKAGES_LIBS:
     try:
       # returns a handle to the lib, but we are never supposed to close it (see cuda.pathfinder docs)
