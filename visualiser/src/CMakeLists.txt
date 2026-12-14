@@ -26,9 +26,6 @@ if (FLAMEGPU_VISUALISATION AND FLAMEGPU_BACKEND STREQUAL "HIP")
     )
 endif()
 
-# handle cpplint.
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/cpplint.cmake)
-
 # Define the list of source files early, for lint-only configurations
 # Prepare list of include files
 SET(VISUALISER_INCLUDE
@@ -142,8 +139,8 @@ SET(VISUALISER_ALL
     ${VISUALISER_SRC}
 )
 
-# Add the lint target.
-flamegpu_visualiser_new_linter_target("${PROJECT_NAME}" "${VISUALISER_ALL}")
+# Add the lint target (transitive include from common.cmake)
+flamegpu_new_linter_target("${PROJECT_NAME}" "${VISUALISER_ALL}")
 
 # OpenGL is required, unless doing a lint only build.
 # Under linux, glnvd is preferred, unless building portable binaries (i.e. manylinux2014) in which case the legacy must be used. Control via -DOpenGL_GL_PREFERENCE:STRING=LEGACY 
