@@ -17,11 +17,11 @@ def _handle_python_cuda_libs_headers() -> bool:
 
   # cuda.pathfinder does not look for a version, just the first one it finds
   # We need the same major version (possible >= major.minor?)
-  # If we load cuda to call the api method, we cannot un-load it if it's the wrong one, so parse cuda.h
-  cuda_h_path = pathlib.Path(find_nvidia_header_directory("cudart")) / "cuda.h"
-  if cuda_h_path.is_file():
-    version_pattern = re.compile(r"^#define\s+CUDA_VERSION\s+(\d+)")
-    with cuda_h_path.open("r", encoding="utf-8", errors="ignore") as f:
+  # If we load cuda to call the api method, we cannot un-load it if it's the wrong one, so parse cuda_runtime_api.h
+  cudart_h_path = pathlib.Path(find_nvidia_header_directory("cudart")) / "cuda_runtime_api.h"
+  if cudart_h_path.is_file():
+    version_pattern = re.compile(r"^#define\s+CUDART_VERSION\s+(\d+)")
+    with cudart_h_path.open("r", encoding="utf-8", errors="ignore") as f:
       for line in f:
         if match := version_pattern.match(line):
           found_version_int = int(match.group(1))
@@ -38,6 +38,7 @@ def _handle_python_cuda_libs_headers() -> bool:
             warnings.warn(warning_str, RuntimeWarning, stacklevel=3)
             # return early
             return False
+          # Todo: Also warn / error if the minor version is not enough (within the major verison)
 
   # Build a list of include directories for the gpu backend toolkit to forward onto _pyflamegpu.so via the FLAMEGPU_BACKEND_INC_DIRS env variable
   # CUDA 12 on pypi has split include dirs, so must find all the components we require for RTC.

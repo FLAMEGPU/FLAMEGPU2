@@ -12,7 +12,7 @@
 #include <vector>
 #include <memory>
 #include <string>
-#include <string_view>
+#include <sstream>
 #include <unordered_map>
 #include <cstdio>
 #include "jitify/jitify2.hpp"
@@ -74,6 +74,7 @@ std::vector<std::filesystem::path> getIncludeDirs() {
 #endif
             size_t start = 0, end = s.find(delimiter);
             std::string token;
+            // TODO: Possible bug here not processing the last element if not terminated with the delimiter.
             do {
                 std::filesystem::path p = s.substr(start, end - start);
                 if (!p.empty()) {
@@ -124,29 +125,28 @@ std::vector<std::string> getCUDAIncludeDirs() {
     if (!env_flamegpu_cuda_inc_dirs.empty()) {
         // Split the string by ; (windows), : (linux)
         #if defined(_MSC_VER)
-            std::string delimiter = ";";
+            constexpr char delimiter = ';';
         #else
-            std::string delimiter = ":";
+            constexpr char delimiter = ':';
         #endif
-        size_t start = 0, end = env_flamegpu_cuda_inc_dirs.find(delimiter);
+        // Could use std::views::split for this, but CUDA 12.4 + gcc 11 was unhappy so fell back to getline.
+        std::stringstream ss(env_flamegpu_cuda_inc_dirs);
         std::string token;
-        // Could use std::views::split for this, but CUDA 12.4 + gcc 11 was unhappy so fell back to matching other code
-        do {
-            std::filesystem::path p = env_flamegpu_cuda_inc_dirs.substr(start, end - start);
+        while (std::getline(ss, token, delimiter)) {
+            std::filesystem::path p(token);
             try {
                 if (!p.empty() && std::filesystem::exists(p)) {
                     inc_dirs.push_back(p.string());
                 }
             } catch (...) { }
-            start = end + delimiter.length();
-        } while ((end = env_flamegpu_cuda_inc_dirs.find(delimiter, start))!= std::string::npos);
+        }
         // If no include dirs were found (there should be 1 or 2 typically) raise an error
         if (inc_dirs.empty()) {
             // TODO: Better exception message? Maybe just warn here so it falls through to CUDA_PATH/CUDA_HOME
             THROW exception::InvalidFilePath("FLAMEGPU_BACKEND_INC_DIRS env variable (from pyflamegpu) did not include valid directories\n FLAMEGPU_BACKEND_INC_DIRS=%s", env_flamegpu_cuda_inc_dirs.c_str());
         } else {
             // Otherwise we return at this point, trusting the passed directories contain required files.
-            // TODO: Validate at least a few headers can be found? (and the version in those headers?) so we can warn & fall back if they don't match
+            // TODO: Validate at least a few headers can be found? (and the version in those headers?) so we can warn & fall back if they don't match. cuda_runtime_apu.h, curand_kernel, soemthign from cub
             return inc_dirs;
         }
     }
@@ -196,13 +196,12 @@ std::vector<std::string> getCUDAIncludeDirs() {
 }
 
 /**
- * Given a set of include directories which should contain the cuda headers, extract the CUDA version of those headers and check it against the CUDA version used at offline compile time - the major version will need to match. 
- *
- * @todo Shoudl check cuda_runtime_api.h not cuda.h to be consistent (same in __init__.py.in)
+ * Given a set of include directories which should contain the CUDA headers, extract the CUDA version of those headers and check it against the CUDA version used at offline compile time
+ * Probably needs to be >= the version used at compile time, within the same major version.
  *
  * @param cuda_include_dirs include directories from getCUDAIncludeDirs()
  * @return bool if the version is deemed compatible
- * @throws exception::VersionMismatch if cuda.h cannot be found/parsed, or the major version differs
+ * @throws exception::VersionMismatch if cuda_runtime_api cannot be found/parsed, or the verrsion is not sufficient
  */
 bool confirmCUDAHeaderVersion(const std::vector<std::string> &cuda_include_dirs) {
     // this static means on the happy path we only parse once. On the unhappy path it would parse every time (but the raised exception should be fatal)
@@ -213,17 +212,17 @@ bool confirmCUDAHeaderVersion(const std::vector<std::string> &cuda_include_dirs)
         constexpr int OFFLINE_CUDA_MAJOR = OFFLINE_CUDA_VERSION / 1000;
         constexpr int OFFLINE_CUDA_MINOR = (OFFLINE_CUDA_VERSION % 1000) / 10;
 
-        // Use a regular expression to extract the CUDA_VERSION from cuda.h, (assuming it is present in the provided cuda include directories)
-        const std::regex version_pattern(R"(^#define\s+CUDA_VERSION\s+(\d+))");
+        // Use a regular expression to extract the CUDART_VERSION from cuda_runtime_api.h, (assuming it is present in the provided cuda include directories)
+        const std::regex version_pattern(R"(^#define\s+CUDART_VERSION\s+(\d+))");
         for (const auto &inc_dir : cuda_include_dirs) {
-            const std::filesystem::path cuda_h = std::filesystem::path(inc_dir) / "cuda.h";
-            // Skip over include directories which do not contain cuda.h
+            const std::filesystem::path cudart_h = std::filesystem::path(inc_dir) / "cuda_runtime_api.h";
+            // Skip over include directories which do not contain cuda_runtime_api.h
             std::error_code ec;
-            if (!std::filesystem::is_regular_file(cuda_h, ec)) {
+            if (!std::filesystem::is_regular_file(cudart_h, ec)) {
                 continue;
             }
-            // Iterate cuda.h line by line till the version match is found, exiting early.
-            std::ifstream f(cuda_h);
+            // Iterate the header line by line till the version match is found, exiting early.
+            std::ifstream f(cudart_h);
             std::string line;
             std::smatch match;
             while (std::getline(f, line)) {
@@ -239,24 +238,24 @@ bool confirmCUDAHeaderVersion(const std::vector<std::string> &cuda_include_dirs)
                     THROW exception::VersionMismatch(
                         "CUDA headers used for RTC (%s, CUDA %d.%d) do not match the major version FLAME GPU was built with (CUDA %d.%d).\n"
                         "Please ensure a compatible CUDA version is available and set in FLAMEGPU_BACKEND_INC_DIRS (python), CUDA_PATH or CUDA_HOME",
-                        cuda_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+                        cudart_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
                 }
                 // If major is good, raise if the minor is too old
                 if (found_minor < OFFLINE_CUDA_MINOR) {
                     THROW exception::VersionMismatch(
                         "CUDA headers used for RTC (%s, CUDA %d.%d) must be >= the minor version FLAME GPU was built with (CUDA %d.%d).\n"
                         "Please ensure a compatible CUDA version is available and set in FLAMEGPU_BACKEND_INC_DIRS (python), CUDA_PATH or CUDA_HOME",
-                        cuda_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+                        cudart_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
                 }
                 // The minor version needs to be >= as within the major version ()
                 header_version_confirmed = true;
                 return header_version_confirmed;
             }
             // Fallback error if no CUDA_HEADER version was found (not returned yet)
-            THROW exception::VersionMismatch("Could not extract CUDA_VERSION from '%s'.", cuda_h.generic_string().c_str());
+            THROW exception::VersionMismatch("Could not extract CUDA_VERSION from '%s'.", cudart_h.generic_string().c_str());
         }
-        // if no cuda.h, we cannot match versions (and stuff will probably not work.)
-        THROW exception::VersionMismatch("Could not find cuda.h in any RTC CUDA include directory, unable to validate CUDA header version.");
+        // if no cuda_runtime_api.h, we cannot match versions (and stuff will probably not work.)
+        THROW exception::VersionMismatch("Could not find cuda_runtime_api.h in any RTC CUDA include directory, unable to validate CUDA header version.");
     }
     return header_version_confirmed;
 }
@@ -278,7 +277,6 @@ bool confirmNVRTCVersion() {
         // Query nvrtc for the runtime version which was dynamically linked.
         int nvrtcMajor = 0;
         int nvrtcMinor = 0;
-        printf("nvrtc %d.%d, CUDA %d.%d)\n", nvrtcMajor, nvrtcMinor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
         if (nvrtcVersion(&nvrtcMajor, &nvrtcMinor) != NVRTC_SUCCESS) {
             // If nvrtcVersion failed, raise an exception.
             THROW exception::CUDAError("Call to nvrtcVersion failed in JitifyCache::confirmNVRTCVersion");
