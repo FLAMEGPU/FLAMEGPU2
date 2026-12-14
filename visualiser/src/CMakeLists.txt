@@ -179,19 +179,19 @@ include(${FLAMEGPU_ROOT}/cmake/common.cmake)
 
 # Find third party dependencies. Downloading them if required. 
 # glm
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/glm.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/glm.cmake)
 # glew
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/glew.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/glew.cmake)
 # sdl
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/sdl2.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/sdl2.cmake)
 # fontconfig (linux)    
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/fontconfig.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/fontconfig.cmake)
 # freetype    
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/freetype.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/freetype.cmake)
 # DevIL
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/devil.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/devil.cmake)
 # imgui
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/imgui.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/imgui.cmake)
 
 # GCC requires -lpthreads for std::thread
 set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
@@ -309,7 +309,7 @@ endif()
 
 # Resources
 # NOTE: The build step for resources embeds them as base64, this should not be used for large files.
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/cmakerc.cmake)
+include(${FLAMEGPU_ROOT}/cmake/dependencies/cmakerc.cmake)
 SET(RESOURCES_ALL
     ${CMAKE_CURRENT_SOURCE_DIR}/../resources/flamegpu_icon.png
     ${CMAKE_CURRENT_SOURCE_DIR}/../resources/pyflamegpu_icon.png
