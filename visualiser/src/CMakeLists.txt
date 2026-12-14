@@ -258,6 +258,9 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
 endif()
 
 target_link_libraries("${PROJECT_NAME}" PRIVATE glm::glm)
+# Visualiser uses GLM features which are guarded behind an expermental flag (no required in prev commit we referenced from 2021)
+target_compile_definitions(${PROJECT_NAME} PRIVATE "GLM_ENABLE_EXPERIMENTAL")
+
 # Use GLEW::GLEW if available, otherwise fallback to the variables only (i.e. custom windows fetching)
 if(TARGET GLEW::GLEW)
     target_link_libraries("${PROJECT_NAME}" PRIVATE GLEW::GLEW)
