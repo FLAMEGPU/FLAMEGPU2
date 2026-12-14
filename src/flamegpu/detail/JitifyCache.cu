@@ -2,6 +2,7 @@
 
 #ifdef FLAMEGPU_USE_CUDA
 
+#include <cuda_runtime_api.h>
 #include <nvrtc.h>
 
 #include <cassert>
@@ -11,6 +12,7 @@
 #include <vector>
 #include <memory>
 #include <string>
+#include <sstream>
 #include <unordered_map>
 #include <cstdio>
 #include "jitify/jitify2.hpp"
@@ -72,6 +74,7 @@ std::vector<std::filesystem::path> getIncludeDirs() {
 #endif
             size_t start = 0, end = s.find(delimiter);
             std::string token;
+            // TODO: Possible bug here not processing the last element if not terminated with the delimiter.
             do {
                 std::filesystem::path p = s.substr(start, end - start);
                 if (!p.empty()) {
@@ -104,12 +107,51 @@ std::string loadFile(const std::filesystem::path &filepath) {
 }
 
 /**
- * Find the cuda include directory.
+ * Find the cuda include directory and CCCL include directory. 
+ *
+ * First checks versions which pyflamegpu has found and provided via an env var (FLAMEGPU_BACKEND_INC_DIRS) which includes multiple paths separated by the system platform separator
+ * Then checks CUDA_PATH and CUDA_HOME
+ * Or raises an exception
+ *
  * Throws exceptions if it can not be found.
  * @return the path to the CUDA include directory.
+ *
+ * @note: there may be subtle issues if the CCCL is fetched by cmake (but that has always been the case)
  */
-std::string getCUDAIncludeDir() {
-    // Define an array of environment variables to check in order
+std::vector<std::string> getCUDAIncludeDirs() {
+    std::vector<std::string> inc_dirs;
+    // Check if we have an env variable from pyflamegpu pointing at the python-provided include directories (including CCCL)
+    std::string env_flamegpu_cuda_inc_dirs = std::getenv("FLAMEGPU_BACKEND_INC_DIRS") ? std::getenv("FLAMEGPU_BACKEND_INC_DIRS") : "";
+    if (!env_flamegpu_cuda_inc_dirs.empty()) {
+        // Split the string by ; (windows), : (linux)
+        #if defined(_MSC_VER)
+            constexpr char delimiter = ';';
+        #else
+            constexpr char delimiter = ':';
+        #endif
+        // Could use std::views::split for this, but CUDA 12.4 + gcc 11 was unhappy so fell back to getline.
+        std::stringstream ss(env_flamegpu_cuda_inc_dirs);
+        std::string token;
+        while (std::getline(ss, token, delimiter)) {
+            std::filesystem::path p(token);
+            try {
+                if (!p.empty() && std::filesystem::exists(p)) {
+                    inc_dirs.push_back(p.string());
+                }
+            } catch (...) { }
+        }
+        // If no include dirs were found (there should be 1 or 2 typically) raise an error
+        if (inc_dirs.empty()) {
+            // TODO: Better exception message? Maybe just warn here so it falls through to CUDA_PATH/CUDA_HOME
+            THROW exception::InvalidFilePath("FLAMEGPU_BACKEND_INC_DIRS env variable (from pyflamegpu) did not include valid directories\n FLAMEGPU_BACKEND_INC_DIRS=%s", env_flamegpu_cuda_inc_dirs.c_str());
+        } else {
+            // Otherwise we return at this point, trusting the passed directories contain required files.
+            // TODO: Validate at least a few headers can be found? (and the version in those headers?) so we can warn & fall back if they don't match. cuda_runtime_apu.h, curand_kernel, soemthign from cub
+            return inc_dirs;
+        }
+    }
+
+    // If not yet found (returned), find the CUDA include dir from CUDA_PATH or CUDA_HOME:
     std::array<const std::string, 2> ENV_VARS { "CUDA_PATH", "CUDA_HOME" };
     std::string cuda_include_dir_str = "";
     for (const auto& env_var : ENV_VARS) {
@@ -127,39 +169,134 @@ std::string getCUDAIncludeDir() {
             THROW flamegpu::exception::InvalidFilePath("Error environment variable %s (%s) does not contain a valid CUDA include directory", env_var.c_str(), env_value.c_str());
         }
     }
-    // If none of the search enviornmental variables were useful, throw an exception.
+    // If none of the search environmental variables were useful, throw an exception.
     if (cuda_include_dir_str.empty()) {
         THROW exception::InvalidFilePath("Error could not find CUDA include directory. Please specify using the CUDA_PATH environment variable");
+    } else {
+        inc_dirs.push_back(cuda_include_dir_str);
     }
-    return cuda_include_dir_str;
+
+    // Then find the CCCL include directory, which for CUDA 13 (or possibly other ways CUDA is redistributed) is in a cccl subdirectory
+    std::string cccl_include_dir_str = cuda_include_dir_str;
+    std::filesystem::path p = std::filesystem::path(cuda_include_dir_str) / "cccl/";
+    // Use try catch to suppress file permission exceptions etc
+    try {
+        if (std::filesystem::exists(p)) {
+            cccl_include_dir_str = p.string();
+        }
+    } catch (...) { }
+
+    // Append if separate from cuda include dir
+    if (cccl_include_dir_str != cuda_include_dir_str) {
+        inc_dirs.push_back(cccl_include_dir_str);
+    }
+
+    // Return the vector containing both include directory strings.
+    return inc_dirs;
 }
 
 /**
- * Find the CCCL include directory within the cuda include directory.
+ * Given a set of include directories which should contain the CUDA headers, extract the CUDA version of those headers and check it against the CUDA version used at offline compile time
+ * Probably needs to be >= the version used at compile time, within the same major version.
  *
- * For CUDA >= 13, this should be the cuda_include_directory / cccl
- * For CUDA <  13, this should just be the cuda_include_directory
- *
- * This is a separate CCCL than used to compile FLAME GPU2 (which may be different than distributed with CUDA) which may be problematic but should be OK (otherwise we'll need to start distributing CCCL)
- *
- * Throws exceptions if the cuda directory cannot be found.
- *
- * @param cuda_include_dir the cuda include directory previously found
- *
- * @return the path to the CCCL include directory, which may just be the same as the cuda include directory
+ * @param cuda_include_dirs include directories from getCUDAIncludeDirs()
+ * @return bool if the version is deemed compatible
+ * @throws exception::VersionMismatch if cuda_runtime_api cannot be found/parsed, or the verrsion is not sufficient
  */
-std::string getCCCLIncludeDir(std::string cuda_include_dir) {
-    // check for the cuda 13 cccl include directory
-    std::string cccl_include_dir_str = cuda_include_dir;
-    std::filesystem::path check_path = std::filesystem::path(cuda_include_dir) / "cccl/";
-    // Use try catch to suppress file permission exceptions etc
-    try {
-        if (std::filesystem::exists(check_path)) {
-            cccl_include_dir_str = check_path.string();
+bool confirmCUDAHeaderVersion(const std::vector<std::string> &cuda_include_dirs) {
+    // this static means on the happy path we only parse once. On the unhappy path it would parse every time (but the raised exception should be fatal)
+    static bool header_version_confirmed = false;
+    if (!header_version_confirmed) {
+        // Extract the offline version major and minor numbers from the cudart baked in at AoT compilation
+        constexpr int OFFLINE_CUDA_VERSION = CUDART_VERSION;
+        constexpr int OFFLINE_CUDA_MAJOR = OFFLINE_CUDA_VERSION / 1000;
+        constexpr int OFFLINE_CUDA_MINOR = (OFFLINE_CUDA_VERSION % 1000) / 10;
+
+        // Use a regular expression to extract the CUDART_VERSION from cuda_runtime_api.h, (assuming it is present in the provided cuda include directories)
+        const std::regex version_pattern(R"(^#define\s+CUDART_VERSION\s+(\d+))");
+        for (const auto &inc_dir : cuda_include_dirs) {
+            const std::filesystem::path cudart_h = std::filesystem::path(inc_dir) / "cuda_runtime_api.h";
+            // Skip over include directories which do not contain cuda_runtime_api.h
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(cudart_h, ec)) {
+                continue;
+            }
+            // Iterate the header line by line till the version match is found, exiting early.
+            std::ifstream f(cudart_h);
+            std::string line;
+            std::smatch match;
+            while (std::getline(f, line)) {
+                if (!std::regex_search(line, match, version_pattern)) {
+                    continue;
+                }
+                // When found, convert to major.minor
+                const int found_version = std::stoi(match[1].str());
+                const int found_major = found_version / 1000;
+                const int found_minor = (found_version % 1000) / 10;
+                // Check the major value, throwing an exception if a bad value is found
+                if (found_major != OFFLINE_CUDA_MAJOR) {
+                    THROW exception::VersionMismatch(
+                        "CUDA headers used for RTC (%s, CUDA %d.%d) do not match the major version FLAME GPU was built with (CUDA %d.%d).\n"
+                        "Please ensure a compatible CUDA version is available and set in FLAMEGPU_BACKEND_INC_DIRS (python), CUDA_PATH or CUDA_HOME",
+                        cudart_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+                }
+                // If major is good, raise if the minor is too old
+                if (found_minor < OFFLINE_CUDA_MINOR) {
+                    THROW exception::VersionMismatch(
+                        "CUDA headers used for RTC (%s, CUDA %d.%d) must be >= the minor version FLAME GPU was built with (CUDA %d.%d).\n"
+                        "Please ensure a compatible CUDA version is available and set in FLAMEGPU_BACKEND_INC_DIRS (python), CUDA_PATH or CUDA_HOME",
+                        cudart_h.generic_string().c_str(), found_major, found_minor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+                }
+                // The minor version needs to be >= as within the major version ()
+                header_version_confirmed = true;
+                return header_version_confirmed;
+            }
+            // Fallback error if no CUDA_HEADER version was found (not returned yet)
+            THROW exception::VersionMismatch("Could not extract CUDA_VERSION from '%s'.", cudart_h.generic_string().c_str());
         }
-    } catch (...) { }
-    // Return either the cuda_include_dir, or the cuda_include_dir/cccl/
-    return cccl_include_dir_str;
+        // if no cuda_runtime_api.h, we cannot match versions (and stuff will probably not work.)
+        THROW exception::VersionMismatch("Could not find cuda_runtime_api.h in any RTC CUDA include directory, unable to validate CUDA header version.");
+    }
+    return header_version_confirmed;
+}
+
+/**
+ * Confirm if the verison of NVRTC dynamically linked at runtime is compatible with CUDA version used to compile flamegpu (Same major, probably >= minor).
+ *
+ * @return bool indicator of success
+ * @throws exception::VersionMismatch if nvrtc version cannot be checked or is deemed incompatible
+ */
+bool confirmNVRTCVersion() {
+    // Static to only check once (if compatible).
+    static bool nvrtc_version_confirmed = false;
+    if (!nvrtc_version_confirmed) {
+        // Extract the offline version major and minor numbers from the cudart baked in at AoT compilation
+        constexpr int OFFLINE_CUDA_VERSION = CUDART_VERSION;
+        constexpr int OFFLINE_CUDA_MAJOR = OFFLINE_CUDA_VERSION / 1000;
+        constexpr int OFFLINE_CUDA_MINOR = (OFFLINE_CUDA_VERSION % 1000) / 10;
+        // Query nvrtc for the runtime version which was dynamically linked.
+        int nvrtcMajor = 0;
+        int nvrtcMinor = 0;
+        if (nvrtcVersion(&nvrtcMajor, &nvrtcMinor) != NVRTC_SUCCESS) {
+            // If nvrtcVersion failed, raise an exception.
+            THROW exception::CUDAError("Call to nvrtcVersion failed in JitifyCache::confirmNVRTCVersion");
+        }
+        // If the major version does not match, raise an exception
+        if (nvrtcMajor != OFFLINE_CUDA_MAJOR) {
+            THROW exception::VersionMismatch(
+                "NVRTC %d.%d found at runtime does not match the major CUDA version used to build FLAMEGPU (%d.%d).",
+                nvrtcMajor, nvrtcMinor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+        }
+        // If the major matches, raise if the minor is too old.
+        if (nvrtcMinor < OFFLINE_CUDA_MINOR) {
+            THROW exception::VersionMismatch(
+                "NVRTC %d.%d found at runtime has an older minor version than CUDA version used to build FLAMEGPU (%d.%d).",
+                nvrtcMajor, nvrtcMinor, OFFLINE_CUDA_MAJOR, OFFLINE_CUDA_MINOR);
+        }
+        // Verison is deemed compatible if no exceptions were raised
+        nvrtc_version_confirmed = true;
+    }
+    return nvrtc_version_confirmed;
 }
 
 /**
@@ -348,28 +485,28 @@ std::unique_ptr<jitify2::LinkedProgramData> JitifyCache::buildProgram(
     const std::string &dynamic_header,
     const std::string &name_expression) {
     flamegpu::util::nvtx::Range range{"JitifyCache::preprocessKernel"};
-    // find and validate the cuda include directory via CUDA_PATH or CUDA_HOME.
-    static const std::string cuda_include_dir = getCUDAIncludeDir();
-    static const std::string cccl_include_dir = getCCCLIncludeDir(cuda_include_dir);
+    // TODO: On Windows uncaught exception messages do not propagate to the user, so the error messages about bad cuda vesrion etc are not propagated to users.
+    // find and validate the cuda include directories from FLAMEGPU_BACKEND_INC_DIRS, CUDA_PATH or CUDA_HOME.
+    static const std::vector<std::string> cuda_include_dirs = getCUDAIncludeDirs();
+    confirmCUDAHeaderVersion(cuda_include_dirs);  // throws if not >= major.minor, < major+1
+    // Ensure the nvrtc linked at runtime
+    confirmNVRTCVersion();  // throws if not >= major.minor, < major+1
     // find and validate the the flamegpu include directory
     static std::string flamegpu_include_dir_envvar;
     static const std::string flamegpu_include_dir = getFLAMEGPUIncludeDir(flamegpu_include_dir_envvar);
     // verify that the include directory contains the correct headers.
     confirmFLAMEGPUHeaderVersion(flamegpu_include_dir, flamegpu_include_dir_envvar);
 
-     // vector of compiler options for jitify
+    // vector of compiler options for jitify
     std::vector<std::string> options;
     std::unordered_map<std::string, std::string> headers;
 
     // fpgu include directory
     options.push_back(std::string("-I" + std::string(flamegpu_include_dir)));
 
-    // cuda include directory (via CUDA_PATH)
-    options.push_back(std::string("-I" + cuda_include_dir));
-
-    // cccl include directory (if it is not the cuda_include_dir, i.e. CUDA 13+)
-    if (cccl_include_dir != cuda_include_dir) {
-        options.push_back(std::string("-I" + cccl_include_dir));
+    // cuda & cccl include directories (via FLAMEGPU_BACKEND_INC_DIRS/CUDA_PATH/CUDA_HOME)
+    for (const auto& inc_dir : cuda_include_dirs) {
+        options.push_back(std::string("-I") + inc_dir);
     }
 
     // Add user specified include paths
