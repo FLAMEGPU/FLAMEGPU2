@@ -8,59 +8,26 @@ if (NOT GIT_FOUND)
 endif ()
 
 # Find the root directory
-get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_SOURCE_DIR} REALPATH)
+get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_LIST_DIR}../../../ REALPATH)
+message("FLAMEGPU_ROOT ${FLAMEGPU_ROOT}")
 
-# Record the user-provided CMAKE_CUDA_ARCHITECTURES if provided, to be applied later
-include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/CUDAArchitectures.cmake)
-flamegpu_visualiser_init_cuda_architectures() 
-
-# Set the project name, but do not specify languages immediately so we can have lint only builds.
+# Set the project name, but do not specify languages yet
 project(flamegpu_visualiser LANGUAGES NONE)
+
+# Enable C/CXX/CUDA/HIP as required, and set the GPU architectures to use
+include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)
+flamegpu_enable_languages()
+
+# Emit a fatal error if HIP is attempted to be used yet - it is not implemented. This should already be covered when built as part of /src/CMakeLists.txt
+if (FLAMEGPU_VISUALISATION AND FLAMEGPU_BACKEND STREQUAL "HIP")
+    message(FATAL_ERROR
+        "  FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
+        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1369 for more information.\n"
+    )
+endif()
 
 # handle cpplint.
 include(${CMAKE_CURRENT_LIST_DIR}/../cmake/cpplint.cmake)
-
-# Ensure found compilers are actually good enough / don't trigger known issues.
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/CheckCompilerFunctionality.cmake)
-
-# Check to see if CUDA is available, and meets the required minimum version for non-lint builds
-if(NOT DEFINED MINIMUM_CUDA_VERSION)
-    set(MINIMUM_CUDA_VERSION 12.0)
-endif()
-include(CheckLanguage)
-check_language(CUDA)
-if(CMAKE_CUDA_COMPILER)
-    enable_language(C)
-    enable_language(CXX)
-    enable_language(CUDA)
-    # Apply CMAKE_CUDA_ARCHITECTUES if the language was enabled
-    flamegpu_visualiser_set_cuda_architectures()
-    message(STATUS "Using CUDA_ARCHITECTURES ${CMAKE_CUDA_ARCHITECTURES}")
-endif()
-
-# Openg GL is required, unless doing a lint only build.
-
-# Under linux, glnvd is prefferred, unless building portable binaries (i.e. manylinux) in which case the legacy must be used. Control via -DOpenGL_GL_PREFERENCE:STRING=LEGACY 
-# This might not be compatble with EGL, if required in the future (remove vis, docker vis). Therefore conda might be preffered.
-# Use the OpenGL::GL target, and check OPENGL_gl_LIBRARY to determine if using legacy or not.
-find_package(OpenGL)
-# Output status message confirming which opengl is being used. 
-if (UNIX AND OPENGL_FOUND)
-    if(OPENGL_gl_LIBRARY STREQUAL "")
-        message(STATUS "Using GLVND OpenGL (libOpenGL.so)")
-    else()
-        message(STATUS "Using Legacy OpenGL (libGL.so)")
-    endif()
-endif()
-
-# Ensure found compilers are actually good enough / don't trigger known issues.
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/CheckCompilerFunctionality.cmake)
-
-# If CUDA was not found, or opengl was not found we cannot build, but can lint, otherwise tehre should be a fatal error
-set(LINT_ONLY_BUILD "OFF")
-if(FLAMEGPU_ALLOW_LINT_ONLY AND CPPLINT_EXECUTABLE AND (NOT OPENGL_FOUND OR NOT CMAKE_CUDA_COMPILER OR FLAMEGPU_VISUALISER_CheckCompilerFunctionality_RESULT))
-    set(LINT_ONLY_BUILD "ON")
-endif()
 
 # Define the list of source files early, for lint-only configurations
 # Prepare list of include files
@@ -178,30 +145,38 @@ SET(VISUALISER_ALL
 # Add the lint target.
 flamegpu_visualiser_new_linter_target("${PROJECT_NAME}" "${VISUALISER_ALL}")
 
-if(LINT_ONLY_BUILD AND CPPLINT_EXECUTABLE)
-    if (NOT CPPLINT_EXECUTABLE)
-        message(FATAL_ERROR "Cpplint is required for lint-only builds.")
+# OpenGL is required, unless doing a lint only build.
+# Under linux, glnvd is preferred, unless building portable binaries (i.e. manylinux2014) in which case the legacy must be used. Control via -DOpenGL_GL_PREFERENCE:STRING=LEGACY 
+# Use the OpenGL::GL target, and check OPENGL_gl_LIBRARY to determine if using legacy or not.
+find_package(OpenGL REQUIRED)
+# Output status message confirming which opengl is being used. 
+if (UNIX AND OPENGL_FOUND)
+    if(OPENGL_gl_LIBRARY STREQUAL "")
+        message(STATUS "Using GLVND OpenGL (libOpenGL.so)")
+    else()
+        message(STATUS "Using Legacy OpenGL (libGL.so)")
     endif()
-    # All should include all_lint if lint only build.
-    set_target_properties(all_lint PROPERTIES EXCLUDE_FROM_ALL FALSE)
-    message(STATUS "Lint-only build configuraiton due to missing dependencies")
-    if (NOT OPENGL_FOUND)
-        message(STATUS "OpenGL is required for building")
-    endif ()
-    if (NOT CMAKE_CUDA_COMPILER OR CMAKE_CUDA_COMPILER_VERSION VERSION_LESS ${MINIMUM_CUDA_VERSION})
-        message(STATUS "CUDA >= ${MINIMUM_CUDA_VERSION} is required for building")
-    endif ()
-    # return from the file.
-    return()
 endif()
 
-# If not a lint only build, fatal error on missing dependencies.
-if (NOT OPENGL_FOUND)
-    message(FATAL_ERROR "OpenGL is required for building")
-endif ()
-if (NOT CMAKE_CUDA_COMPILER OR CMAKE_CUDA_COMPILER_VERSION VERSION_LESS ${MINIMUM_CUDA_VERSION})
-    message(FATAL_ERROR "CUDA >= ${MINIMUM_CUDA_VERSION} is required for building")
-endif ()
+# Todo: re-add lint-only support, prevented by where this is added in the flamegpu target (Which is docs-only not lint-only)
+# Only support when FLAMEGPU_BACKEND is explicitly OFF. 
+# if(LINT_ONLY_BUILD AND CPPLINT_EXECUTABLE)
+#     if (NOT CPPLINT_EXECUTABLE)
+#         message(FATAL_ERROR "Cpplint is required for lint-only builds.")
+#     endif()
+#     # All should include all_lint if lint only build.
+#     set_target_properties(all_lint PROPERTIES EXCLUDE_FROM_ALL FALSE)
+#     message(STATUS "Lint-only build configuraiton due to missing dependencies")
+#     if (NOT OPENGL_FOUND)
+#         message(STATUS "OpenGL is required for building")
+#     endif ()
+#     if (NOT CMAKE_CUDA_COMPILER OR CMAKE_CUDA_COMPILER_VERSION VERSION_LESS ${MINIMUM_CUDA_VERSION})
+#         message(STATUS "CUDA >= ${MINIMUM_CUDA_VERSION} is required for building")
+#     endif ()
+#     # return from the file.
+#     return()
+# endif()
+
 # Include the warnings cmake file. Disabling all warning by default, and providing a mechanism to opt-in for some targets
 include(${CMAKE_CURRENT_LIST_DIR}/../cmake/warnings.cmake)
 
@@ -234,11 +209,19 @@ add_library("${PROJECT_NAME}" STATIC ${VISUALISER_ALL})
 
 # Require C++20 as a public target property for C++ and CUDA, with no extensions, and the standard is required
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
-target_compile_features(${PROJECT_NAME} PUBLIC cuda_std_20)
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_EXTENSIONS OFF)
-set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_EXTENSIONS OFF)
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD_REQUIRED ON)
-set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_STANDARD_REQUIRED ON)
+
+if(CMAKE_CUDA_COMPILER_LOADED)
+    target_compile_features(${PROJECT_NAME} PUBLIC cuda_std_20)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_EXTENSIONS OFF)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_STANDARD_REQUIRED ON)
+endif()
+if(CMAKE_HIP_COMPILER_LOADED)
+    target_compile_features(${PROJECT_NAME} PUBLIC hip_std_20)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY HIP_EXTENSIONS OFF)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY HIP_STANDARD_REQUIRED ON)
+endif()
 
 # Set target level warnings.
 flamegpu_visuaiser_enable_compiler_warnings(TARGET "${PROJECT_NAME}")
