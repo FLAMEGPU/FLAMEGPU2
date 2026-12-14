@@ -7,6 +7,9 @@ if (NOT GIT_FOUND)
   message(FATAL_ERROR "git is required for building")
 endif ()
 
+# Find the root directory
+get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_SOURCE_DIR} REALPATH)
+
 # Record the user-provided CMAKE_CUDA_ARCHITECTURES if provided, to be applied later
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/CUDAArchitectures.cmake)
 flamegpu_visualiser_init_cuda_architectures() 

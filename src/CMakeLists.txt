@@ -114,7 +114,9 @@ include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
 
 # Include the visualiser cmake if requested
 if(FLAMEGPU_VISUALISATION)
-  include(${FLAMEGPU_ROOT}/cmake/dependencies/flamegpu2-visualiser.cmake)
+  # Todo: once visualiser/ is moved, we can stop specifying the binary directory (or even move the cmake target into here)
+  add_subdirectory(${FLAMEGPU_ROOT}/visualiser/src ${CMAKE_CURRENT_BINARY_DIR}/_deps/flamegpu_visualiser-build EXCLUDE_FROM_ALL)
+  message(STATUS "using flamegpu_visualiser (${FLAMEGPU_ROOT}/visualiser/src)")
 endif()
 
 # Output the full FLAMEGPU version
