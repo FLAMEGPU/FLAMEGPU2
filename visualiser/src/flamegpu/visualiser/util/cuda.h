@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_
-#define SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_
 #include <cstdint>
 
 #include "flamegpu/visualiser/util/GLcheck.h"
@@ -82,4 +82,4 @@ bool _cudaMemcpyDeviceToDevice(void* dst, const void* src, size_t count);
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_CUDA_H_

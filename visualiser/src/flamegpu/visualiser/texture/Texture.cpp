@@ -609,7 +609,7 @@ Texture::Format Texture::getFormat(std::shared_ptr<SDL_Surface> image) {
 
 // Comment out this include if not making use of Shaders/ShaderCore
 #include "flamegpu/visualiser/shader/ShaderCore.h"
-#ifdef SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_
+#ifdef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_
 namespace flamegpu {
 namespace visualiser {
 bool ShaderCore::addTexture(const char *textureNameInShader, const std::shared_ptr<const Texture> &texture) {  // Treat it similar to texture binding points

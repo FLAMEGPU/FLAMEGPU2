@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_
-#define SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -202,4 +202,4 @@ class Text : public Overlay {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_TEXT_H_

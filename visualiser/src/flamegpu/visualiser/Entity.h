@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_ENTITY_H_
-#define SRC_FLAMEGPU_VISUALISER_ENTITY_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_ENTITY_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_ENTITY_H_
 #include <memory>
 #include <vector>
 #include <string>
@@ -161,4 +161,4 @@ class Entity : public Renderable {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_ENTITY_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_ENTITY_H_

@@ -39,7 +39,7 @@ GLint UniformBuffer::MaxBuffers() {
 
 // Comment out this include if not making use of Shaders/ShaderCore
 #include "flamegpu/visualiser/shader/Shaders.h"
-#ifdef SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
+#ifdef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
 namespace flamegpu {
 namespace visualiser {
 bool Shaders::setMaterialBuffer(const std::shared_ptr<UniformBuffer> &buffer) {
@@ -49,4 +49,4 @@ bool Shaders::setMaterialBuffer(const std::shared_ptr<UniformBuffer> &buffer) {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_

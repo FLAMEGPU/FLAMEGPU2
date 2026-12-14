@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_
-#define SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_
 #include "flamegpu/visualiser/shader/lights/PointLight.h"
 
 namespace flamegpu {
@@ -44,4 +44,4 @@ class DirectionalLight : protected PointLight {
 }  // namespace flamegpu
 
 #include "flamegpu/visualiser/shader/lights/DirectionalLight.inl"
-#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_DIRECTIONALLIGHT_H_

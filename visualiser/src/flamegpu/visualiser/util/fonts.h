@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_
-#define SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_
 
 #include <map>
 #include <string>
@@ -27,4 +27,4 @@ std::string findFont(std::initializer_list<const char *> fontnames, const Generi
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_FONTS_H_

@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_
-#define SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_
 #include <memory>
 
 #include "flamegpu/visualiser/texture/Texture2D.h"
@@ -46,4 +46,4 @@ class Sprite2D : public Overlay {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_SPRITE2D_H_

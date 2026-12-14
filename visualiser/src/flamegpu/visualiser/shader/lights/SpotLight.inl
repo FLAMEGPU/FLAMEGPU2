@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_
-#define SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_
 
 #include "flamegpu/visualiser/shader/lights/SpotLight.h"
 #include "flamegpu/visualiser/shader/lights/LightsBuffer.h"
@@ -32,4 +32,4 @@ inline void SpotLight::Exponent(const float &exponent) {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_INL_

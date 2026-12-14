@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_
-#define SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_
 #include "flamegpu/visualiser/shader/buffer/UniformBuffer.h"
 #include "flamegpu/visualiser/shader/ShaderHeader.h"
 // #include "flamegpu/visualiser/shader/lights/PointLightModel.h"
@@ -115,4 +115,4 @@ class LightsBuffer : private UniformBuffer {
 #include "SpotLight.h"
 #include "DirectionalLight.h"
 
-#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_LIGHTSBUFFER_H_

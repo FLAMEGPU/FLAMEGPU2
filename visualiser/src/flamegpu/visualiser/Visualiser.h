@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_VISUALISER_H_
-#define SRC_FLAMEGPU_VISUALISER_VISUALISER_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_VISUALISER_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_VISUALISER_H_
 
 #include <SDL.h>
 #undef main  // SDL breaks the regular main entry point, this fixes
@@ -412,4 +412,4 @@ class Visualiser : public ViewportExt {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_VISUALISER_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_VISUALISER_H_

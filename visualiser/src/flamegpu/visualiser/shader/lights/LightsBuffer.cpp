@@ -85,7 +85,7 @@ void LightsBuffer::update() {
 // Comment out this include if not making use of Shaders/ShaderCore
 #include "flamegpu/visualiser/interface/Renderable.h"
 
-#ifdef SRC_FLAMEGPU_VISUALISER_INTERFACE_RENDERABLE_H_
+#ifdef VISUALISER_SRC_FLAMEGPU_VISUALISER_INTERFACE_RENDERABLE_H_
 
 namespace flamegpu {
 namespace visualiser {

@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_
-#define SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_
 #include <utility>
 
 #include "flamegpu/visualiser/interface/Camera.h"
@@ -104,4 +104,4 @@ class NoClipCamera : public Camera {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_CAMERA_NOCLIPCAMERA_H_

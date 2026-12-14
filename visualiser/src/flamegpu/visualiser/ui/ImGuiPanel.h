@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_
-#define SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_
 
 #include <memory>
 #include <string>
@@ -91,4 +91,4 @@ class ImGuiPanel : public Overlay {
 
 }  // namespace visualiser
 }  // namespace flamegpu
-#endif  // SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_IMGUIPANEL_H_

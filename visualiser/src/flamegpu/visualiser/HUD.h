@@ -1,5 +1,5 @@
-#ifndef SRC_FLAMEGPU_VISUALISER_HUD_H_
-#define SRC_FLAMEGPU_VISUALISER_HUD_H_
+#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_HUD_H_
+#define VISUALISER_SRC_FLAMEGPU_VISUALISER_HUD_H_
 
 #include <list>
 #include <tuple>
@@ -161,4 +161,4 @@ class HUD {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // SRC_FLAMEGPU_VISUALISER_HUD_H_
+#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_HUD_H_
