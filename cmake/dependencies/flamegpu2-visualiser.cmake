@@ -5,10 +5,6 @@
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/modules/ ${CMAKE_MODULE_PATH})
 include(FetchContent)
 
-# Set the visualiser repo and tag to use unless overridden by the user.
-set(DEFAULT_FLAMEGPU_VISUALISATION_GIT_VERSION "flamegpu-2.0.0-rc.5")
-set(DEFAULT_FLAMEGPU_VISUALISATION_REPOSITORY "https://github.com/FLAMEGPU/FLAMEGPU2-visualiser.git")
-
 # Set a VISUSLAITION_ROOT cache entry so it is available in the GUI to override the location if required
 if(NOT DEFINED CACHE{FLAMEGPU_VISUALISATION_ROOT})
     set(FLAMEGPU_VISUALISATION_ROOT "" CACHE STRING "Path to local copy of the FLAMEGPU2-visualiser repository, rather than CMake-based fetching")
@@ -45,38 +41,9 @@ if (FLAMEGPU_VISUALISATION_ROOT)
         message(FATAL_ERROR "Invalid FLAMEGPU_VISUALISATION_ROOT '${FLAMEGPU_VISUALISATION_ROOT}'.\nFLAMEGPU_VISUALISATION_ROOT must be a valid directory containing '${FLAMEGPU_VISUALISATION_INCLUDE_HEADER_FILE}'")
     endif()
 else()
-    # If not using a user-specified FLAMEGPU_VISUALISER_ROOT, fetch content vi CMake
-    # If a FLAMEGPU_VISUALISATION_GIT_VERSION has not been defined, set it to the default option.
-    if(NOT DEFINED FLAMEGPU_VISUALISATION_GIT_VERSION OR FLAMEGPU_VISUALISATION_GIT_VERSION STREQUAL "")
-        set(FLAMEGPU_VISUALISATION_GIT_VERSION "${DEFAULT_FLAMEGPU_VISUALISATION_GIT_VERSION}" CACHE STRING "Git branch or tag to use for the FLAMEGPU2_visualiser")
-    endif()
-    mark_as_advanced(FLAMEGPU_VISUALISATION_GIT_VERSION)
-
-    # Allow users to switch to forks with relative ease.
-    if(NOT DEFINED FLAMEGPU_VISUALISATION_REPOSITORY OR FLAMEGPU_VISUALISATION_REPOSITORY STREQUAL "")
-        set(FLAMEGPU_VISUALISATION_REPOSITORY "${DEFAULT_FLAMEGPU_VISUALISATION_REPOSITORY}" CACHE STRING "Remote Git Repository for the FLAMEGPU2_visualiser")
-    endif()
-    mark_as_advanced(FLAMEGPU_VISUALISATION_REPOSITORY)
-
-    # Otherwise download.
-    FetchContent_Declare(
-        flamegpu_visualiser
-        GIT_REPOSITORY ${FLAMEGPU_VISUALISATION_REPOSITORY}
-        GIT_TAG        ${FLAMEGPU_VISUALISATION_GIT_VERSION}
-        GIT_PROGRESS   ON
-    )
-    FetchContent_MakeAvailable(flamegpu_visualiser)
-    FetchContent_GetProperties(flamegpu_visualiser)
-    message(STATUS "using flamegpu_visualiser ${FLAMEGPU_VISUALISATION_GIT_VERSION} from ${FLAMEGPU_VISUALISATION_REPOSITORY}")
+    # Short-term minimal change to use local visualiser copy instead of fetching, with minimal changes 
+    add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/../../visualiser ${CMAKE_CURRENT_BINARY_DIR}/_deps/flamegpu_visualiser-build EXCLUDE_FROM_ALL)
+    message(STATUS "using flamegpu_visualiser from this repo (${CMAKE_CURRENT_LIST_DIR}/../../visualiser)")
 endif()
 # Mark some CACHE vars advanced for a cleaner GUI
-mark_as_advanced(FETCHCONTENT_SOURCE_DIR_FLAMEGPU_VISUALISER)
-mark_as_advanced(FETCHCONTENT_QUIET)
-mark_as_advanced(FETCHCONTENT_BASE_DIR)
-mark_as_advanced(FETCHCONTENT_FULLY_DISCONNECTED)
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED) 
-mark_as_advanced(FETCHCONTENT_UPDATES_DISCONNECTED_FLAMEGPU_VISUALISER) 
 mark_as_advanced(FLAMEGPU_VISUALISATION_ROOT_ABS)
-# Uneset some variables to avoid scope leaking.
-unset(DEFAULT_FLAMEGPU_VISUALISATION_GIT_VERSION)
-unset(DEFAULT_FLAMEGPU_VISUALISATION_REPOSITORY)

@@ -113,13 +113,12 @@ A number of optional dependencies may also be required for some features / targe
 
 ##### Visualisation
 
-+ [FLAMEGPU2-visualiser](https://github.com/FLAMEGPU/FLAMEGPU2-visualiser) and it's dependencies:
-  + [SDL](https://www.libsdl.org/)
-  + [GLM](http://glm.g-truc.net/) *(consistent C++/GLSL vector maths functionality)*
-  + [GLEW](http://glew.sourceforge.net/) *(GL extension loader)*
-  + [FreeType](http://www.freetype.org/)  *(font loading)*
-  + [DevIL](http://openil.sourceforge.net/)  *(image loading)*
-  + [Fontconfig](https://www.fontconfig.org/)  *(Linux only, font detection)*
++ [SDL](https://www.libsdl.org/)
++ [GLM](http://glm.g-truc.net/) *(consistent C++/GLSL vector maths functionality)*
++ [GLEW](http://glew.sourceforge.net/) *(GL extension loader)*
++ [FreeType](http://www.freetype.org/)  *(font loading)*
++ [DevIL](http://openil.sourceforge.net/)  *(image loading)*
++ [Fontconfig](https://www.fontconfig.org/)  *(Linux only, font detection)*
 
 ##### Other
 
