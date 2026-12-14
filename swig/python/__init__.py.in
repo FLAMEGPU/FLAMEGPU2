@@ -42,6 +42,7 @@ def _handle_python_cuda_libs_headers() -> bool:
 
   # Build a list of include directories for the gpu backend toolkit to forward onto _pyflamegpu.so via the FLAMEGPU_BACKEND_INC_DIRS env variable
   # CUDA 12 on pypi has split include dirs, so must find all the components we require for RTC.
+  # nvjitlink is lowercase for headers, but mixed for the lib... (not sure we need the headers anyway)
   REQUIRED_SUBPACKAGES_INCLUDE_DIRS = ("cudart", "cccl", "curand", "nvrtc", "nvjitlink")
   cuda_inc_dirs: list[str] = []
   for lib_name in REQUIRED_SUBPACKAGES_INCLUDE_DIRS:
@@ -58,15 +59,16 @@ def _handle_python_cuda_libs_headers() -> bool:
   # Load each shared object file we expect to need, to ensure the python-packaged version is used.
   # CCCL is header only.
   # Todo: I don't think we actually have a NEEDED against curand.so
-  # nvjitlink is used by jitify2 via dlopen
-  REQUIRED_SUBPACKAGES_LIBS = ("cudart", "nvrtc", "curand", "nvjitlink")
+  # nvJitLink is used by jitify2 via dlopen. Note mixed case compared to headers for the same thing...
+  REQUIRED_SUBPACKAGES_LIBS = ("cudart", "nvrtc", "curand", "nvJitLink")
   for lib_name in REQUIRED_SUBPACKAGES_LIBS:
     try:
       # returns a handle to the lib, but we are never supposed to close it (see cuda.pathfinder docs)
       load_nvidia_dynamic_lib(lib_name)
-    except DynamicLibNotFoundError:
+    except DynamicLibNotFoundError as e:
       # Silently consume any dynamic lib loading errors.
       # TODO: A warning may be worthwhile? Maybe should return False?
+      print(f"failed to load {lib_name} {e}")  # TODO
       pass
   return True
 
