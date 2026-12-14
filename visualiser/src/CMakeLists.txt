@@ -310,11 +310,6 @@ if(WIN32)
     target_link_libraries("${PROJECT_NAME}" PRIVATE "dwrite.lib")
 endif()
 
-# Enable parallel compilation on MSVC
-if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    target_compile_options("${PROJECT_NAME}" PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/MP>")
-endif ()
-
 # Resources
 # NOTE: The build step for resources embeds them as base64, this should not be used for large files.
 include(${CMAKE_CURRENT_LIST_DIR}/../cmake/dependencies/cmakerc.cmake)
