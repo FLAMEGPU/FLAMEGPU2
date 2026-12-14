@@ -42,7 +42,7 @@ elseif(WIN32)
     # Freetype with MSVC on windows emits warnings at /W1 (default). Use a cmake function defined elsewhere to suppress all warnings on the freetype target
     include(${CMAKE_CURRENT_LIST_DIR}/../warnings.cmake)
     if(TARGET freetype)
-        flamegpu_visualiser_disable_compiler_warnings(TARGET freetype)
+        flamegpu_disable_compiler_warnings(TARGET freetype)
     endif()
 
     mark_as_advanced(FETCHCONTENT_QUIET)

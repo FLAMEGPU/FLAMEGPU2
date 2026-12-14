@@ -177,8 +177,8 @@ endif()
 #     return()
 # endif()
 
-# Include the warnings cmake file. Disabling all warning by default, and providing a mechanism to opt-in for some targets
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/warnings.cmake)
+# Include common rules.
+include(${FLAMEGPU_ROOT}/cmake/common.cmake)
 
 # Find third party dependencies. Downloading them if required. 
 # glm
@@ -201,9 +201,6 @@ set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
 set(THREADS_PREFER_PTHREAD_FLAG TRUE)
 find_package(Threads REQUIRED)
 
-# Import function to set compiler settings for the target
-include(${CMAKE_CURRENT_LIST_DIR}/../cmake/CommonCompilerSettings.cmake)
-
 # Define output
 add_library("${PROJECT_NAME}" STATIC ${VISUALISER_ALL})
 
@@ -224,22 +221,26 @@ if(CMAKE_HIP_COMPILER_LOADED)
 endif()
 
 # Set target level warnings.
-flamegpu_visuaiser_enable_compiler_warnings(TARGET "${PROJECT_NAME}")
+flamegpu_enable_compiler_warnings(TARGET "${PROJECT_NAME}")
+
 # Apply common compiler settings
-flamegpu_visualiser_common_compiler_settings(TARGET "${PROJECT_NAME}")
+flamegpu_common_compiler_settings(TARGET "${PROJECT_NAME}")
+
+# Todo: HIP variant (and in flamegpu/src). Why is this not flamegpu_common_compiler_settings?
+# Ensure that DEBUG macros and -G are set for debug NVCC builds, as public properties so they are inherited by consumers. Used in include files.
+target_compile_options(${PROJECT_NAME} PUBLIC "$<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>")
+target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:DEBUG>)
+target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
+
+# Prevent windows.h from defining max and min, this can be private as windows.h is only included in src files (directly, or via nvrtc/jitify)
+# Must check for the platform (windows) not MSVC so that this applies to HIP/ROCm (i.e. clang)
+if(WIN32)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
+endif()
 
 # Prevent fscanf warnings for msvc. 
 if (WIN32)
   target_compile_definitions("${PROJECT_NAME}" PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
-endif()
-
-# Ensure VS uses SYSTEM if available, present in 19.10+
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-    # These flags don't currently have any effect on how CMake passes system-private includes to msvc (VS 2017+)
-    set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "/external:I")
-    set(CMAKE_INCLUDE_SYSTEM_FLAG_CUDA "/external:I")
-    # VS 2017+
-    target_compile_options("${PROJECT_NAME}" PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/experimental:external>")
 endif()
 
 # Specify include directories which are not implicit from link interfaces

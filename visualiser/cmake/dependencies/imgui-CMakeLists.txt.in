@@ -52,9 +52,5 @@ set_target_properties(imgui PROPERTIES
 # Pic is sensible for any library
 set_property(TARGET imgui PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-# Suppress warnigns from this target. (Not currently required)
-#include(${CMAKE_CURRENT_LIST_DIR}/../warnings.cmake)
-#flamegpu_visualiser_disable_compiler_warnings(TARGET imgui)
-
 # Create an alias target for imgui to namespace it / make it more like other modern cmake 
 add_library(ImGui::ImGui ALIAS imgui)
