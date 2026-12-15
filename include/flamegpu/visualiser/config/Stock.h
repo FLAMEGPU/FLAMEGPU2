@@ -1,5 +1,5 @@
-#ifndef VISUALISER_INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_
-#define VISUALISER_INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_
+#ifndef INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_
+#define INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_
 
 namespace flamegpu {
 namespace visualiser {
@@ -71,4 +71,4 @@ const KeyFrameModel PEDESTRIAN{ "resources/pedestrian_a.obj", "resources/pedestr
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_
+#endif  // INCLUDE_FLAMEGPU_VISUALISER_CONFIG_STOCK_H_

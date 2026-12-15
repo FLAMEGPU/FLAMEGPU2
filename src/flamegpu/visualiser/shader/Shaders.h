@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
+#define SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
 #include <memory>
 #include <list>
 #include <map>
@@ -580,4 +580,4 @@ class Shaders : public ShaderCore {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_SHADERS_H_

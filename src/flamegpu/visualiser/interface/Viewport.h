@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_
+#define SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_
 #include <memory>
 
 #include "flamegpu/visualiser/multipass/BackBuffer.h"
@@ -52,4 +52,4 @@ class ViewportExt : public Viewport {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_INTERFACE_VIEWPORT_H_

@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_AXIS_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_AXIS_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_AXIS_H_
+#define SRC_FLAMEGPU_VISUALISER_AXIS_H_
 #include "flamegpu/visualiser/interface/Renderable.h"
 #include "Draw.h"
 
@@ -42,4 +42,4 @@ class Axis : public Renderable {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_AXIS_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_AXIS_H_

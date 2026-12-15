@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_DRAW_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_DRAW_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_DRAW_H_
+#define SRC_FLAMEGPU_VISUALISER_DRAW_H_
 #include <string>
 #include <utility>
 #include <vector>
@@ -227,4 +227,4 @@ class Draw : Renderable {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_DRAW_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_DRAW_H_

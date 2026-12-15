@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_
+#define SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_
 #include <string>
 #include <algorithm>
 #include <vector>
@@ -118,4 +118,4 @@ inline bool contains(const std::string& haystack, const std::string& needle, boo
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_UTIL_STRINGUTILS_H_

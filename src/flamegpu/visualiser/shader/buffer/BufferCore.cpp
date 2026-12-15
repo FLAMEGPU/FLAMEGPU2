@@ -139,7 +139,7 @@ GLint flamegpu::visualiser::BufferCore::maxBuffers(GLenum bufferType) {
 
 // Comment out this include if not making use of Shaders/ShaderCore
 #include "flamegpu/visualiser/shader/ShaderCore.h"
-#ifdef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_
+#ifdef SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_
 namespace flamegpu {
 namespace visualiser {
 bool ShaderCore::addBuffer(const char *bufferNameInShader, const std::shared_ptr<BufferCore> &buffer) {  // Treat it similar to texture binding points
@@ -148,4 +148,4 @@ bool ShaderCore::addBuffer(const char *bufferNameInShader, const std::shared_ptr
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_SHADERCORE_H_

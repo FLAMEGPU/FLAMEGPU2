@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_
+#define SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_
 
 #include <utility>
 #include <string>
@@ -269,4 +269,4 @@ class Material : protected Renderable {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_MODEL_MATERIAL_H_

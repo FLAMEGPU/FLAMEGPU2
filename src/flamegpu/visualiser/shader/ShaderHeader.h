@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_
+#define SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_
 /**
  * This header provides structs for use within shaders
  * The __cplusplus ifdefs, exist to allow inclusion in cpp code for binding the shaders
@@ -114,4 +114,4 @@ struct LightUniformBlock {
 #undef vec3
 #endif  // __cplusplus
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_SHADERHEADER_H_

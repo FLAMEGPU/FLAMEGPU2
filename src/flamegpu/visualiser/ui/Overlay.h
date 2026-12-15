@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_
+#define SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_
 
 #include <memory>
 #include <vector>
@@ -125,4 +125,4 @@ class OverlayGroup {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_UI_OVERLAY_H_

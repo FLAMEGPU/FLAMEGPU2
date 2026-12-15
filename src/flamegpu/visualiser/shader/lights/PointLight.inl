@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_
+#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_
+#define SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_
 
 #include "flamegpu/visualiser/shader/lights/PointLight.h"
 #include "flamegpu/visualiser/shader/lights/LightsBuffer.h"
@@ -54,4 +54,4 @@ void PointLight::QuadraticAttenuation(const float &factor) {
 }  // namespace visualiser
 }  // namespace flamegpu
 
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_
+#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_POINTLIGHT_INL_

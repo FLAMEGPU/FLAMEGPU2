@@ -1,5 +1,5 @@
-#ifndef VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
-#define VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
+#ifndef SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
+#define SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
 #include "flamegpu/visualiser/shader/lights/PointLight.h"
 
 namespace flamegpu {
@@ -59,4 +59,4 @@ class SpotLight : protected PointLight {
 }  // namespace flamegpu
 
 #include "flamegpu/visualiser/shader/lights/SpotLight.inl"
-#endif  // VISUALISER_SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
+#endif  // SRC_FLAMEGPU_VISUALISER_SHADER_LIGHTS_SPOTLIGHT_H_
