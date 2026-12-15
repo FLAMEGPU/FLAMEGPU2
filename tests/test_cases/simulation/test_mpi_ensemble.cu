@@ -3,6 +3,9 @@
 
 #ifdef FLAMEGPU_ENABLE_MPI
 #include <mpi.h>
+#include <map>
+#include <set>
+#include <string>
 #endif
 
 #include "flamegpu/flamegpu.h"

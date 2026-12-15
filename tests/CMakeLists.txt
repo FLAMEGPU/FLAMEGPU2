@@ -104,6 +104,7 @@ SET(TESTS_DEV_SRC
 )
 # Common source files for tests and test_dev
 SET(HELPERS_SRC
+    ${CMAKE_CURRENT_SOURCE_DIR}/helpers/common.h
     ${CMAKE_CURRENT_SOURCE_DIR}/helpers/host_reductions_common.h
     ${CMAKE_CURRENT_SOURCE_DIR}/helpers/host_reductions_common.cu
     ${CMAKE_CURRENT_SOURCE_DIR}/helpers/device_initialisation.h
