@@ -1,6 +1,8 @@
 # Minimum CMake version 3.25.2 for CUDA --std=c++20
 cmake_minimum_required(VERSION 3.25.2...4.3.0 FATAL_ERROR)
 
+# Todo: add lint-only support by moving file lists early (previously possible for the vis) 
+
 # Set the location of the ROOT flame gpu project relative to this CMakeList.txt
 get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. REALPATH)
 
@@ -732,13 +734,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads)
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"  PROPERTY VS_STARTUP_PROJECT "${PROJECT_NAME}")
 # Visualiser (optional)
 if(FLAMEGPU_VISUALISATION)
-    message(STATUS "using flamegpu_visualiser (todo - better message)")
-
-    # Find git which is a hard dependency
-    find_package(Git)
-    if (NOT GIT_FOUND)
-    message(FATAL_ERROR "git is required for building")
-    endif ()
+    message(STATUS "FLAMEGPU_VISUALISATION enabled")
 
     # Define the list of source files early, for lint-only configurations
     # Prepare list of include files
@@ -853,15 +849,12 @@ if(FLAMEGPU_VISUALISATION)
         ${VISUALISER_SRC}
     )
 
-    # Add the lint target (transitive include from common.cmake)
-    flamegpu_new_linter_target("flamegpu_visualiser" "${VISUALISER_ALL}")
-
-    # OpenGL is required, unless doing a lint only build.
-    # Under linux, glnvd is preferred, unless building portable binaries (i.e. manylinux2014) in which case the legacy must be used. Control via -DOpenGL_GL_PREFERENCE:STRING=LEGACY 
-    # Use the OpenGL::GL target, and check OPENGL_gl_LIBRARY to determine if using legacy or not.
+    # OpenGL is required for visualisation
     find_package(OpenGL REQUIRED)
     # Output status message confirming which opengl is being used. 
     if (UNIX AND OPENGL_FOUND)
+        # Under linux, glnvd is preferred, unless building portable binaries (i.e. manylinux2014) in which case the legacy must be used. Control via -DOpenGL_GL_PREFERENCE:STRING=LEGACY 
+        # Use the OpenGL::GL target, and check OPENGL_gl_LIBRARY to determine if using legacy or not.
         if(OPENGL_gl_LIBRARY STREQUAL "")
             message(STATUS "Using GLVND OpenGL (libOpenGL.so)")
         else()
@@ -869,161 +862,90 @@ if(FLAMEGPU_VISUALISATION)
         endif()
     endif()
 
-    # Todo: re-add lint-only support, prevented by where this is added in the flamegpu target (Which is docs-only not lint-only)
-    # Only support when FLAMEGPU_BACKEND is explicitly OFF. 
-    # if(LINT_ONLY_BUILD AND CPPLINT_EXECUTABLE)
-    #     if (NOT CPPLINT_EXECUTABLE)
-    #         message(FATAL_ERROR "Cpplint is required for lint-only builds.")
-    #     endif()
-    #     # All should include all_lint if lint only build.
-    #     set_target_properties(all_lint PROPERTIES EXCLUDE_FROM_ALL FALSE)
-    #     message(STATUS "Lint-only build configuraiton due to missing dependencies")
-    #     if (NOT OPENGL_FOUND)
-    #         message(STATUS "OpenGL is required for building")
-    #     endif ()
-    #     if (NOT CMAKE_CUDA_COMPILER OR CMAKE_CUDA_COMPILER_VERSION VERSION_LESS ${MINIMUM_CUDA_VERSION})
-    #         message(STATUS "CUDA >= ${MINIMUM_CUDA_VERSION} is required for building")
-    #     endif ()
-    #     # return from the file.
-    #     return()
-    # endif()
-
-    # Include common rules.
-    include(${FLAMEGPU_ROOT}/cmake/common.cmake)
-
     # Find third party dependencies. Downloading them if required. 
-    # glm
+    # glm is always required for vis, regardless of optional GLM modelling support
     include(${FLAMEGPU_ROOT}/cmake/dependencies/glm.cmake)
-    # glew
+    # visualisation-only dependencies
     include(${FLAMEGPU_ROOT}/cmake/dependencies/glew.cmake)
-    # sdl
     include(${FLAMEGPU_ROOT}/cmake/dependencies/sdl2.cmake)
-    # fontconfig (linux)    
     include(${FLAMEGPU_ROOT}/cmake/dependencies/fontconfig.cmake)
-    # freetype    
     include(${FLAMEGPU_ROOT}/cmake/dependencies/freetype.cmake)
-    # DevIL
     include(${FLAMEGPU_ROOT}/cmake/dependencies/devil.cmake)
-    # imgui
     include(${FLAMEGPU_ROOT}/cmake/dependencies/imgui.cmake)
 
-    # GCC requires -lpthreads for std::thread
-    set(CMAKE_THREAD_PREFER_PTHREAD TRUE)
-    set(THREADS_PREFER_PTHREAD_FLAG TRUE)
-    find_package(Threads REQUIRED)
+    # Add the old flamegpu_visualiser target sources as private to flamegpu, rather than defining a separate target.
+    target_sources(flamegpu PRIVATE ${VISUALISER_ALL})
 
-    # Define output
-    add_library("flamegpu_visualiser" STATIC ${VISUALISER_ALL})
-
-    # Require C++20 as a public target property for C++ and CUDA, with no extensions, and the standard is required
-    target_compile_features(flamegpu_visualiser PUBLIC cxx_std_20)
-    set_property(TARGET flamegpu_visualiser PROPERTY CXX_EXTENSIONS OFF)
-    set_property(TARGET flamegpu_visualiser PROPERTY CXX_STANDARD_REQUIRED ON)
-
-    if(CMAKE_CUDA_COMPILER_LOADED)
-        target_compile_features(flamegpu_visualiser PUBLIC cuda_std_20)
-        set_property(TARGET flamegpu_visualiser PROPERTY CUDA_EXTENSIONS OFF)
-        set_property(TARGET flamegpu_visualiser PROPERTY CUDA_STANDARD_REQUIRED ON)
-    endif()
-    if(CMAKE_HIP_COMPILER_LOADED)
-        target_compile_features(flamegpu_visualiser PUBLIC hip_std_20)
-        set_property(TARGET flamegpu_visualiser PROPERTY HIP_EXTENSIONS OFF)
-        set_property(TARGET flamegpu_visualiser PROPERTY HIP_STANDARD_REQUIRED ON)
-    endif()
-
-    # Set target level warnings.
-    flamegpu_enable_compiler_warnings(TARGET "flamegpu_visualiser")
-
-    # Apply common compiler settings
-    flamegpu_common_compiler_settings(TARGET "flamegpu_visualiser")
-
-    # Todo: HIP variant (and in flamegpu/src). Why is this not flamegpu_common_compiler_settings?
-    # Ensure that DEBUG macros and -G are set for debug NVCC builds, as public properties so they are inherited by consumers. Used in include files.
-    target_compile_options(flamegpu_visualiser PUBLIC "$<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>")
-    target_compile_definitions(flamegpu_visualiser PUBLIC $<$<CONFIG:Debug>:DEBUG>)
-    target_compile_definitions(flamegpu_visualiser PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
-
-    # Prevent windows.h from defining max and min, this can be private as windows.h is only included in src files (directly, or via nvrtc/jitify)
-    # Must check for the platform (windows) not MSVC so that this applies to HIP/ROCm (i.e. clang)
-    if(WIN32)
-        target_compile_definitions(flamegpu_visualiser PRIVATE NOMINMAX)
-    endif()
-
-    # Prevent fscanf warnings for msvc. 
+    # Prevent fscanf warnings for msvc
     if (WIN32)
-    target_compile_definitions("flamegpu_visualiser" PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
+        target_compile_definitions(flamegpu PRIVATE _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS)
     endif()
 
     # Specify include directories which are not implicit from link interfaces
-    target_include_directories("flamegpu_visualiser" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
-    target_include_directories("flamegpu_visualiser" SYSTEM PRIVATE "${FLAMEGPU_ROOT}/external")
-    # The main include directory should be public.
-    target_include_directories("flamegpu_visualiser" PUBLIC "${FLAMEGPU_ROOT}/include")
-    # The source directory should be private, but with relative includes from the top level? (while still a separate CMakeLists.txt)
-    target_include_directories("flamegpu_visualiser" PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/")
-    target_include_directories("flamegpu_visualiser" PRIVATE "${FLAMEGPU_ROOT}/src")
+    target_include_directories("flamegpu" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
+    target_include_directories("flamegpu" SYSTEM PRIVATE "${FLAMEGPU_ROOT}/external")
 
-
-    # Enable fPIC for linux shared library linking
-    set_property(TARGET "flamegpu_visualiser" PROPERTY POSITION_INDEPENDENT_CODE ON)
-
-    # Add the targets we depend on (this does link and include)
-    # This propagates to any project that uses this as a dependency
+    # Fix for linking against freetype build with vs2013. Can be removed if a newer build of freetype is linked against
     if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        target_link_libraries("flamegpu_visualiser" PRIVATE "legacy_stdio_definitions") # This won't be required if we rebuild freetype with newer than vs2013
+        target_link_libraries("flamegpu" PRIVATE "legacy_stdio_definitions")
     endif()
 
-    target_link_libraries("flamegpu_visualiser" PRIVATE glm::glm)
-    # Visualiser uses GLM features which are guarded behind an expermental flag (no required in prev commit we referenced from 2021)
-    target_compile_definitions(flamegpu_visualiser PRIVATE "GLM_ENABLE_EXPERIMENTAL")
+    # We may (or may not) already link against glm publicly. This will not override an already public link
+    target_link_libraries("flamegpu" PRIVATE glm::glm)
+    # Must enable experimental parts of GLM (for gml > 1.0?) used in the vis
+    target_compile_definitions("flamegpu" PRIVATE "GLM_ENABLE_EXPERIMENTAL")
 
     # Use GLEW::GLEW if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET GLEW::GLEW)
-        target_link_libraries("flamegpu_visualiser" PRIVATE GLEW::GLEW)
+        target_link_libraries("flamegpu" PRIVATE GLEW::GLEW)
     elseif(GLEW_INCLUDE_DIRS)
-        target_include_directories("flamegpu_visualiser" SYSTEM PRIVATE ${GLEW_INCLUDE_DIRS})
-        target_link_libraries("flamegpu_visualiser" PRIVATE "${GLEW_LIBRARIES}")
+        target_include_directories("flamegpu" SYSTEM PRIVATE ${GLEW_INCLUDE_DIRS})
+        target_link_libraries("flamegpu" PRIVATE "${GLEW_LIBRARIES}")
     endif()
+
     # Use SDL2::SDL2 if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET SDL2::SDL2)
-        target_link_libraries("flamegpu_visualiser" PRIVATE SDL2::SDL2)
+        target_link_libraries("flamegpu" PRIVATE SDL2::SDL2)
     elseif(SDL2_INCLUDE_DIRS)
-        target_include_directories("flamegpu_visualiser" SYSTEM PRIVATE ${SDL2_INCLUDE_DIRS})
+        target_include_directories("flamegpu" SYSTEM PRIVATE ${SDL2_INCLUDE_DIRS})
         # Ubuntu 16.04 workaround
         string(STRIP "${SDL2_LIBRARIES}" SDL2_LIBRARIES)
-        target_link_libraries("flamegpu_visualiser" PRIVATE "${SDL2_LIBRARIES}")
+        target_link_libraries("flamegpu" PRIVATE "${SDL2_LIBRARIES}")
     endif()
+
     # Use DevIL::IL if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET DevIL::IL)
-        target_link_libraries("flamegpu_visualiser" PRIVATE DevIL::IL)
+        target_link_libraries("flamegpu" PRIVATE DevIL::IL)
     elseif(IL_INCLUDE_DIR)
-        target_include_directories("flamegpu_visualiser" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
-        target_link_libraries("flamegpu_visualiser" PRIVATE "${IL_LIBRARIES}")
+        target_include_directories("flamegpu" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
+        target_link_libraries("flamegpu" PRIVATE "${IL_LIBRARIES}")
     endif()
     # imgui must be public as the headers are visible in flamegpu/FLAMEGPU2
-    target_link_libraries("flamegpu_visualiser" PUBLIC ImGui::ImGui)
+    target_link_libraries("flamegpu" PUBLIC ImGui::ImGui)
     # GL required
-    target_link_libraries("flamegpu_visualiser" PRIVATE OpenGL::GL)
+    target_link_libraries("flamegpu" PRIVATE OpenGL::GL)
     # std::threads support
-    target_link_libraries("flamegpu_visualiser" PRIVATE Threads::Threads)
+    target_link_libraries("flamegpu" PRIVATE Threads::Threads)
     # Link against freetype, via Freetype::Freetype if imported, or just freetype otherwise
     if(TARGET Freetype::Freetype)
-        target_link_libraries("flamegpu_visualiser" PRIVATE Freetype::Freetype)
+        target_link_libraries("flamegpu" PRIVATE Freetype::Freetype)
     elseif(TARGET freetype)
-        target_link_libraries("flamegpu_visualiser" PRIVATE freetype)
+        target_link_libraries("flamegpu" PRIVATE freetype)
     endif()
     # Fontconfig is only required  under linux, so not always linked against
     if(TARGET Fontconfig::Fontconfig)
-        target_link_libraries("flamegpu_visualiser" PRIVATE Fontconfig::Fontconfig)
+        target_link_libraries("flamegpu" PRIVATE Fontconfig::Fontconfig)
     endif()
     # dwrite.lib required on windows
     if(WIN32)
-        target_link_libraries("flamegpu_visualiser" PRIVATE "dwrite.lib")
+        target_link_libraries("flamegpu" PRIVATE "dwrite.lib")
     endif()
 
-    # Resources
+    # Define a cmrc resource library which embeds images, shaders and object files into the binary
     # NOTE: The build step for resources embeds them as base64, this should not be used for large files.
     include(${FLAMEGPU_ROOT}/cmake/dependencies/cmakerc.cmake)
+    # Tdir: These shaders are setup to receive an appended rotation function
+    # Tcolor: These shaders are setup to receive an appended color function
     SET(RESOURCES_ALL
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu_icon.png
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu_icon.png
@@ -1045,8 +967,6 @@ if(FLAMEGPU_VISUALISATION)
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/arrowhead.obj
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_a.obj
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_b.obj
-        # Tdir: These shaders are setup to receive an appended rotation function
-        # Tcolor: These shaders are setup to receive an appended color function
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tpos_Tdir_Tscale.vert
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tcolor_Tpos_Tdir_Tscale.vert
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat_Tcolor.frag
@@ -1056,9 +976,10 @@ if(FLAMEGPU_VISUALISATION)
     set_property(TARGET "resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
 
     # Link resources and the visualiser static lib
-    target_link_libraries("flamegpu_visualiser" PUBLIC resources)
+    target_link_libraries("flamegpu" PUBLIC resources)
 
     # Define a function to list the runtime libraries for the visualiser static lib, for downstream targets to copy to any required locations (i.e. pyflamegpu). This reduces the amount of overlap.
+    # Todo: Rename this? May be possible to replace during cmake --install
     if (NOT COMMAND flamegpu_visualiser_get_runtime_depenencies)
         function(flamegpu_visualiser_get_runtime_depenencies runtime_dependencies)
             # windows only, and only with non-target dependencies. Fancier CMake based dependency stuff might be possible, but might require newer cmake or an install phase
@@ -1078,6 +999,7 @@ if(FLAMEGPU_VISUALISATION)
         endfunction()
     endif()
 
+    # Todo: Double check how this now appears in 
     if (CMAKE_USE_FOLDERS)
         # Setup Visual Studio (and eclipse) filters
         set_property(GLOBAL PROPERTY USE_FOLDERS ON)
@@ -1112,26 +1034,22 @@ if(FLAMEGPU_VISUALISATION)
             set_property(TARGET "imgui" PROPERTY FOLDER "FLAMEGPU/Dependencies")
         endif()
     endif()
-
-
-    # Activate visualisation if requested
-    # @todo - these could/should be private, but must be PUBLIC for swig to build. Alternatively it could be PRIVATE but also set for swig.
-    target_link_libraries(flamegpu PUBLIC flamegpu_visualiser)
-    flamegpu_set_target_folder(flamegpu_visualiser "FLAMEGPU")
+    # Set the definition on the library
     target_compile_definitions(flamegpu PUBLIC FLAMEGPU_VISUALISATION) 
-
 endif()
 
 # Flag the new linter target and the files to be linted, if enabled. Ensure vis sources are linted even if vis is not enabled (mostly for CI)
+# Todo: can this be extracted from the target? (although that would not work for lint-only)
 if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
     if (FLAMEGPU_VISUALISATION)
         # If vis is enabled, just use ALL_SRC
         flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC}")
     else()
-        # If vis is not enabled, pass in the vis source files too.
+        # If vis is not enabled, pass in the vis source files too - always lint the visualiser
         flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER};${SRC_FLAMEGPU_VISUALISER}")
     endif()
 endif()
+
 # Put within FLAMEGPU filter
 flamegpu_set_target_folder(${PROJECT_NAME} "FLAMEGPU")
 # Put the tinyxml2 in the folder
