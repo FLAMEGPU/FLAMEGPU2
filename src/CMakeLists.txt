@@ -554,7 +554,7 @@ include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
 
 # Output the full FLAMEGPU version
 if(FLAMEGPU_VERSION_FULL)
-    message(STATUS "${PROJECT_NAME} version ${FLAMEGPU_VERSION_FULL}")
+    message(STATUS "flamegpu version ${FLAMEGPU_VERSION_FULL}")
 endif()
 
 # Configure the version source file, which embeds some build info which is not present in the version.h (our single source of version truth)
@@ -663,77 +663,77 @@ endif()
 if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
     if (FLAMEGPU_VISUALISATION)
         # If vis is enabled, just use ALL_SRC
-        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC}")
+        flamegpu_new_linter_target(flamegpu "${ALL_SRC}")
     else()
         # If vis is not enabled, pass in the vis source files too - always lint the visualiser
-        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER};${SRC_INCLUDE_VISUALISER_INTERNAL};${SRC_FLAMEGPU_VISUALISER_INTERNAL}")
+        flamegpu_new_linter_target(flamegpu "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER};${SRC_INCLUDE_VISUALISER_INTERNAL};${SRC_FLAMEGPU_VISUALISER_INTERNAL}")
     endif()
 endif()
 
 # Create the library target and set various properties
-add_library(${PROJECT_NAME} STATIC ${ALL_SRC})
+add_library(flamegpu STATIC ${ALL_SRC})
 
 # Require C++20 as a public target property for C++ & CUDA/HIP
-target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
-set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_EXTENSIONS OFF)
-set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD_REQUIRED ON)
+target_compile_features(flamegpu PUBLIC cxx_std_20)
+set_property(TARGET flamegpu PROPERTY CXX_EXTENSIONS OFF)
+set_property(TARGET flamegpu PROPERTY CXX_STANDARD_REQUIRED ON)
 if(CMAKE_CUDA_COMPILER_LOADED)
-    target_compile_features(${PROJECT_NAME} PUBLIC cuda_std_20)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_EXTENSIONS OFF)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_STANDARD_REQUIRED ON)
+    target_compile_features(flamegpu PUBLIC cuda_std_20)
+    set_property(TARGET flamegpu PROPERTY CUDA_EXTENSIONS OFF)
+    set_property(TARGET flamegpu PROPERTY CUDA_STANDARD_REQUIRED ON)
 endif()
 if(CMAKE_HIP_COMPILER_LOADED)
-    target_compile_features(${PROJECT_NAME} PUBLIC hip_std_20)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY HIP_EXTENSIONS OFF)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY HIP_STANDARD_REQUIRED ON)
+    target_compile_features(flamegpu PUBLIC hip_std_20)
+    set_property(TARGET flamegpu PROPERTY HIP_EXTENSIONS OFF)
+    set_property(TARGET flamegpu PROPERTY HIP_STANDARD_REQUIRED ON)
 endif()
 
 # Add compiler definitions to identify if CUDA or HIP are in use.
 if(CMAKE_CUDA_COMPILER_LOADED)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_CUDA")
+    target_compile_definitions(flamegpu PUBLIC "FLAMEGPU_USE_CUDA")
 endif()
 if(CMAKE_HIP_COMPILER_LOADED)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_HIP")
+    target_compile_definitions(flamegpu PUBLIC "FLAMEGPU_USE_HIP")
 endif()
 
 # Add the library headers as public so they are forwarded on.
-target_include_directories(${PROJECT_NAME} PUBLIC "${FLAMEGPU_ROOT}/include")
+target_include_directories(flamegpu PUBLIC "${FLAMEGPU_ROOT}/include")
 # Add any private headers.
-target_include_directories(${PROJECT_NAME} PRIVATE "${FLAMEGPU_ROOT}/src")
+target_include_directories(flamegpu PRIVATE "${FLAMEGPU_ROOT}/src")
 
 # Set target level warnings.
-flamegpu_enable_compiler_warnings(TARGET "${PROJECT_NAME}")
+flamegpu_enable_compiler_warnings(TARGET flamegpu)
 # Apply common compiler settings
-flamegpu_common_compiler_settings(TARGET "${PROJECT_NAME}")
+flamegpu_common_compiler_settings(TARGET flamegpu)
 
 # Ensure that DEBUG macros and -G are set for debug NVCC builds, as public properties so they are inherited by consumers. Used in include files.
-target_compile_options(${PROJECT_NAME} PUBLIC "$<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>")
-target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:DEBUG>)
-target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
+target_compile_options(flamegpu PUBLIC "$<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>")
+target_compile_definitions(flamegpu PUBLIC $<$<CONFIG:Debug>:DEBUG>)
+target_compile_definitions(flamegpu PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
 
 # Prevent windows.h from defining max and min, this can be private as windows.h is only included in src files (directly, or via nvrtc/jitify)
 # Must check for the platform (windows) not MSVC so that this applies to HIP/ROCm (i.e. clang)
 if(WIN32)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE NOMINMAX)
+    target_compile_definitions(flamegpu PRIVATE NOMINMAX)
 endif()
 
 # If FLAMEGPU_SEATBELTS is enabled, set it as a public compile defition (i.e it's in the headers)
 if (FLAMEGPU_SEATBELTS)
     # If on, all build configs have  seatbelts
-    target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_SEATBELTS=1)
+    target_compile_definitions(flamegpu PUBLIC FLAMEGPU_SEATBELTS=1)
 else()
     # If off, debug builds have seatbelts, non debug builds do not.
-    target_compile_definitions(${PROJECT_NAME} PUBLIC $<IF:$<CONFIG:Debug>,FLAMEGPU_SEATBELTS=1,FLAMEGPU_SEATBELTS=0>)
+    target_compile_definitions(flamegpu PUBLIC $<IF:$<CONFIG:Debug>,FLAMEGPU_SEATBELTS=1,FLAMEGPU_SEATBELTS=0>)
 endif()
 
 # Select the cu/hiprand engine to use for FLAMEGPU, used in include, so must match the library build (PUBLIC)
 string(TOUPPER "${FLAMEGPU_GPURAND_ENGINE}" FLAMEGPU_GPURAND_ENGINE_UPPER)
 if(${FLAMEGPU_GPURAND_ENGINE_UPPER} STREQUAL "MRG")
-    target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_GPURAND_MRG32k3a)
+    target_compile_definitions(flamegpu PUBLIC FLAMEGPU_GPURAND_MRG32k3a)
 elseif(${FLAMEGPU_GPURAND_ENGINE_UPPER} STREQUAL "PHILOX")
-    target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_GPURAND_Philox4_32_10)
+    target_compile_definitions(flamegpu PUBLIC FLAMEGPU_GPURAND_Philox4_32_10)
 elseif(${FLAMEGPU_GPURAND_ENGINE_UPPER} STREQUAL "XORWOW")
-    target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_GPURAND_XORWOW)
+    target_compile_definitions(flamegpu PUBLIC FLAMEGPU_GPURAND_XORWOW)
 elseif(DEFINED FLAMEGPU_GPURAND_ENGINE)
     message(FATAL_ERROR "${FLAMEGPU_GPURAND_ENGINE} is not a suitable value of FLAMEGPU_GPURAND_ENGINE\nOptions: \"MRG\", \"PHILOX\", \"XORWOW\"")
 endif()
@@ -741,7 +741,7 @@ unset(FLAMEGPU_GPURAND_ENGINE_UPPER)
 
 # Telemetry (perform this check here are not in common as it only effects the library build)
 if (FLAMEGPU_SHARE_USAGE_STATISTICS)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_SHARE_USAGE_STATISTICS=1)
+    target_compile_definitions(flamegpu PRIVATE FLAMEGPU_SHARE_USAGE_STATISTICS=1)
 else()
     message(STATUS "FLAMEGPU_SHARE_USAGE_STATISTICS is not selected. \n\n"
     "   Support for academic software is dependant on evidence of impact. \n"
@@ -753,16 +753,16 @@ endif()
 
 # If telemetry notice suppression is enabled, forward it to the compiler. 
 if (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE=1)
+    target_compile_definitions(flamegpu PRIVATE FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE=1)
 endif()
 
 # If telemetry test mode is enabled, forward it to the compiler. 
 if (FLAMEGPU_TELEMETRY_TEST_MODE)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_TELEMETRY_TEST_MODE=1)
+    target_compile_definitions(flamegpu PRIVATE FLAMEGPU_TELEMETRY_TEST_MODE=1)
 endif()
 
 # Enable "fpic" for linux to allow shared libraries to be build from the static library (required for swig)
-set_property(TARGET ${PROJECT_NAME} PROPERTY POSITION_INDEPENDENT_CODE ON)
+set_property(TARGET flamegpu PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 # Activate MPI support (distributed ensembles)
 if (FLAMEGPU_ENABLE_MPI)
@@ -776,8 +776,8 @@ if (FLAMEGPU_ENABLE_MPI)
                 " Or reconfiguring CMake with -DMPI_CXX_COMPILE_OPTIONS=\"\" if linker error occur.")
         endif()
         # This sets up include directories and lib
-        target_link_libraries(${PROJECT_NAME} PUBLIC MPI::MPI_CXX)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_ENABLE_MPI)
+        target_link_libraries(flamegpu PUBLIC MPI::MPI_CXX)
+        target_compile_definitions(flamegpu PUBLIC FLAMEGPU_ENABLE_MPI)
     else()
         message(FATAL_ERROR "MPI C++ Support was not found!")
     endif()
@@ -788,10 +788,10 @@ if (FLAMEGPU_ENABLE_GLM)
     if(TARGET glm::glm)
         # Get the interface include directories property from the glm target to forward onto nvrtc, which is a bit grim (i.e. not portable/installable)
         # Todo: FLAMEGPU_GLM_PATH will need fixing for cmake --install
-        target_link_libraries(${PROJECT_NAME} PUBLIC glm::glm)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_USE_GLM)
+        target_link_libraries(flamegpu PUBLIC glm::glm)
+        target_compile_definitions(flamegpu PUBLIC FLAMEGPU_USE_GLM)
         get_target_property(glm_inc_path glm::glm INTERFACE_INCLUDE_DIRECTORIES)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_GLM_PATH="${glm_inc_path}")
+        target_compile_definitions(flamegpu PUBLIC FLAMEGPU_GLM_PATH="${glm_inc_path}")
         unset(glm_inc_path)
     else()
         message(WARNING "FLAMEGPU_ENABLE_GLM enabled, but glm was not found")
@@ -800,66 +800,66 @@ endif()
 
 # Activate advanced API macro
 if (FLAMEGPU_ENABLE_ADVANCED_API)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_ADVANCED_API)
+    target_compile_definitions(flamegpu PUBLIC FLAMEGPU_ADVANCED_API)
 endif()  
 
 if (NOT FLAMEGPU_RTC_DISK_CACHE)
     # Only used in source files, so can be private
-    target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_DISABLE_RTC_DISK_CACHE)
+    target_compile_definitions(flamegpu PRIVATE FLAMEGPU_DISABLE_RTC_DISK_CACHE)
 endif()    
 if (FLAMEGPU_RTC_EXPORT_SOURCES)
     # Only used in source files, so can be private
-    target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_OUTPUT_RTC_DYNAMIC_FILES)
+    target_compile_definitions(flamegpu PRIVATE FLAMEGPU_OUTPUT_RTC_DYNAMIC_FILES)
 endif ()
 
 # Enable RDC
 if(CMAKE_CUDA_COMPILER_LOADED)
-    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+    set_property(TARGET flamegpu PROPERTY CUDA_SEPARABLE_COMPILATION ON)
 endif()
 if(CMAKE_HIP_COMPILER_LOADED)
-    target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:HIP>:-fgpu-rdc>)
-    target_link_options(${PROJECT_NAME} PUBLIC -fgpu-rdc --hip-link)
+    target_compile_options(flamegpu PUBLIC $<$<COMPILE_LANGUAGE:HIP>:-fgpu-rdc>)
+    target_link_options(flamegpu PUBLIC -fgpu-rdc --hip-link)
 endif()
 
 # Link against dependency targets / directories.
 
 # tinyxml2 static library
-target_link_libraries(${PROJECT_NAME} PRIVATE Tinyxml2::tinyxml2)
+target_link_libraries(flamegpu PRIVATE Tinyxml2::tinyxml2)
 
 # If nlohmann_json was found, add it to the include dirs.
-target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(flamegpu PRIVATE nlohmann_json::nlohmann_json)
 
 if(CMAKE_CUDA_COMPILER_LOADED)
     # Todo: public link cudart (shared) here? This may resolve windows CUDA 13+ shared vs hybrid warnings.
-    target_link_libraries(${PROJECT_NAME} PUBLIC CUDA::cuda_driver)
+    target_link_libraries(flamegpu PUBLIC CUDA::cuda_driver)
     # CCCL for Cub and thrust (and libcudacxx) targets are not imported targets, so they do not use -isystem, so warnings must be suppressed as pragmas if required. This is due to nvcc magic implicit include directory search ordering
-    target_link_libraries(${PROJECT_NAME} PUBLIC CCCL::CCCL)
-    target_link_libraries(${PROJECT_NAME} PUBLIC CUDA::curand)
-    target_link_libraries(${PROJECT_NAME} PUBLIC CUDA::nvrtc)
+    target_link_libraries(flamegpu PUBLIC CCCL::CCCL)
+    target_link_libraries(flamegpu PUBLIC CUDA::curand)
+    target_link_libraries(flamegpu PUBLIC CUDA::nvrtc)
 endif()
 
 if(CMAKE_HIP_COMPILER_LOADED)
-    target_link_libraries(${PROJECT_NAME} PUBLIC hip::host)
+    target_link_libraries(flamegpu PUBLIC hip::host)
     # hip::device infects the CXX compiler with -x hip via INTERFACE_COMPILE_OPTIONS. Transitive vai roc::rocthrust and hip::hipcub. I.e. eveything must go through hip.
-    target_link_libraries(${PROJECT_NAME} PUBLIC hip::device)
-    set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE HIP)
+    target_link_libraries(flamegpu PUBLIC hip::device)
+    set_target_properties(flamegpu PROPERTIES LINKER_LANGUAGE HIP)
     # cccl equivalents
-    target_link_libraries(${PROJECT_NAME} PUBLIC roc::rocthrust)
-    target_link_libraries(${PROJECT_NAME} PUBLIC hip::hipcub)
-    target_link_libraries(${PROJECT_NAME} PUBLIC hip::hiprand)
+    target_link_libraries(flamegpu PUBLIC roc::rocthrust)
+    target_link_libraries(flamegpu PUBLIC hip::hipcub)
+    target_link_libraries(flamegpu PUBLIC hip::hiprand)
 endif()
 
 # Link against nvtx/roctx dependencies if needed
 if(CMAKE_CUDA_COMPILER_LOADED)
     if(FLAMEGPU_ENABLE_PROFILING AND TARGET NVTX::nvtx)
-        target_link_libraries(${PROJECT_NAME} PUBLIC NVTX::nvtx)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_NVTX")
+        target_link_libraries(flamegpu PUBLIC NVTX::nvtx)
+        target_compile_definitions(flamegpu PUBLIC "FLAMEGPU_USE_NVTX")
     endif()
 endif()
 if(CMAKE_HIP_COMPILER_LOADED)
     if(FLAMEGPU_ENABLE_PROFILING AND TARGET rocprofiler-sdk-roctx::rocprofiler-sdk-roctx)
-        target_link_libraries(${PROJECT_NAME} PUBLIC rocprofiler-sdk-roctx::rocprofiler-sdk-roctx)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_NVTX")
+        target_link_libraries(flamegpu PUBLIC rocprofiler-sdk-roctx::rocprofiler-sdk-roctx)
+        target_compile_definitions(flamegpu PUBLIC "FLAMEGPU_USE_NVTX")
     endif()
 endif()
 
@@ -867,25 +867,25 @@ if(CMAKE_CUDA_COMPILER_LOADED)
     # Jitify2 requires separate compilation options for older linux kernels (i.e. manylinux2014).
     # This is detected in cmake/enable_languages.cmake and a boolean internal cache variable is stores if this is required or not.
     if(FLAMEGPU__FILE_OFFSET_BITS_64_REQUIRED)
-        target_compile_definitions(${PROJECT_NAME} PUBLIC "_FILE_OFFSET_BITS=64")
+        target_compile_definitions(flamegpu PUBLIC "_FILE_OFFSET_BITS=64")
     endif()
-    target_link_libraries(${PROJECT_NAME} PUBLIC Jitify::jitify)
+    target_link_libraries(flamegpu PUBLIC Jitify::jitify)
     # jitify is included in public headers, so this definiition must be public too.
-    target_compile_definitions(${PROJECT_NAME} PUBLIC "JITIFY_PRINT_LOG")
+    target_compile_definitions(flamegpu PUBLIC "JITIFY_PRINT_LOG")
 endif()
 
 # Link against dl if available
 if(CMAKE_DL_LIBS)
-    target_link_libraries(${PROJECT_NAME} PUBLIC ${CMAKE_DL_LIBS})
+    target_link_libraries(flamegpu PUBLIC ${CMAKE_DL_LIBS})
 endif()
 
 # Ensure we link against pthread / windows equilvalent
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
-target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads)
+target_link_libraries(flamegpu PRIVATE Threads::Threads)
 
 # Also set as startup project (if top level project)
-set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"  PROPERTY VS_STARTUP_PROJECT "${PROJECT_NAME}")
+set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"  PROPERTY VS_STARTUP_PROJECT flamegpu)
 
 # Visualiser (optional)
 if(FLAMEGPU_VISUALISATION)
@@ -919,63 +919,63 @@ if(FLAMEGPU_VISUALISATION)
     endif()
 
     # Specify include directories which are not implicit from link interfaces
-    target_include_directories("flamegpu" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
-    target_include_directories("flamegpu" SYSTEM PRIVATE "${FLAMEGPU_ROOT}/external")
+    target_include_directories(flamegpu SYSTEM PRIVATE ${IL_INCLUDE_DIR})
+    target_include_directories(flamegpu SYSTEM PRIVATE "${FLAMEGPU_ROOT}/external")
 
     # Fix for linking against freetype build with vs2013. Can be removed if a newer build of freetype is linked against
     if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
-        target_link_libraries("flamegpu" PRIVATE "legacy_stdio_definitions")
+        target_link_libraries(flamegpu PRIVATE "legacy_stdio_definitions")
     endif()
 
     # We may (or may not) already link against glm publicly. This will not override an already public link
-    target_link_libraries("flamegpu" PRIVATE glm::glm)
+    target_link_libraries(flamegpu PRIVATE glm::glm)
     # Must enable experimental parts of GLM (for gml > 1.0?) used in the vis
-    target_compile_definitions("flamegpu" PRIVATE "GLM_ENABLE_EXPERIMENTAL")
+    target_compile_definitions(flamegpu PRIVATE "GLM_ENABLE_EXPERIMENTAL")
 
     # Use GLEW::GLEW if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET GLEW::GLEW)
-        target_link_libraries("flamegpu" PRIVATE GLEW::GLEW)
+        target_link_libraries(flamegpu PRIVATE GLEW::GLEW)
     elseif(GLEW_INCLUDE_DIRS)
-        target_include_directories("flamegpu" SYSTEM PRIVATE ${GLEW_INCLUDE_DIRS})
-        target_link_libraries("flamegpu" PRIVATE "${GLEW_LIBRARIES}")
+        target_include_directories(flamegpu SYSTEM PRIVATE ${GLEW_INCLUDE_DIRS})
+        target_link_libraries(flamegpu PRIVATE "${GLEW_LIBRARIES}")
     endif()
 
     # Use SDL2::SDL2 if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET SDL2::SDL2)
-        target_link_libraries("flamegpu" PRIVATE SDL2::SDL2)
+        target_link_libraries(flamegpu PRIVATE SDL2::SDL2)
     elseif(SDL2_INCLUDE_DIRS)
-        target_include_directories("flamegpu" SYSTEM PRIVATE ${SDL2_INCLUDE_DIRS})
+        target_include_directories(flamegpu SYSTEM PRIVATE ${SDL2_INCLUDE_DIRS})
         # Ubuntu 16.04 workaround
         string(STRIP "${SDL2_LIBRARIES}" SDL2_LIBRARIES)
-        target_link_libraries("flamegpu" PRIVATE "${SDL2_LIBRARIES}")
+        target_link_libraries(flamegpu PRIVATE "${SDL2_LIBRARIES}")
     endif()
 
     # Use DevIL::IL if available, otherwise fallback to the variables only (i.e. custom windows fetching)
     if(TARGET DevIL::IL)
-        target_link_libraries("flamegpu" PRIVATE DevIL::IL)
+        target_link_libraries(flamegpu PRIVATE DevIL::IL)
     elseif(IL_INCLUDE_DIR)
-        target_include_directories("flamegpu" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
-        target_link_libraries("flamegpu" PRIVATE "${IL_LIBRARIES}")
+        target_include_directories(flamegpu SYSTEM PRIVATE ${IL_INCLUDE_DIR})
+        target_link_libraries(flamegpu PRIVATE "${IL_LIBRARIES}")
     endif()
     # imgui must be public as the headers are visible in flamegpu/FLAMEGPU2
-    target_link_libraries("flamegpu" PUBLIC ImGui::ImGui)
+    target_link_libraries(flamegpu PUBLIC ImGui::ImGui)
     # GL required
-    target_link_libraries("flamegpu" PRIVATE OpenGL::GL)
+    target_link_libraries(flamegpu PRIVATE OpenGL::GL)
     # std::threads support
-    target_link_libraries("flamegpu" PRIVATE Threads::Threads)
+    target_link_libraries(flamegpu PRIVATE Threads::Threads)
     # Link against freetype, via Freetype::Freetype if imported, or just freetype otherwise
     if(TARGET Freetype::Freetype)
-        target_link_libraries("flamegpu" PRIVATE Freetype::Freetype)
+        target_link_libraries(flamegpu PRIVATE Freetype::Freetype)
     elseif(TARGET freetype)
-        target_link_libraries("flamegpu" PRIVATE freetype)
+        target_link_libraries(flamegpu PRIVATE freetype)
     endif()
     # Fontconfig is only required  under linux, so not always linked against
     if(TARGET Fontconfig::Fontconfig)
-        target_link_libraries("flamegpu" PRIVATE Fontconfig::Fontconfig)
+        target_link_libraries(flamegpu PRIVATE Fontconfig::Fontconfig)
     endif()
     # dwrite.lib required on windows
     if(WIN32)
-        target_link_libraries("flamegpu" PRIVATE "dwrite.lib")
+        target_link_libraries(flamegpu PRIVATE "dwrite.lib")
     endif()
 
     # Define a cmrc resource library which embeds images, shaders and object files into the binary
@@ -986,7 +986,7 @@ if(FLAMEGPU_VISUALISATION)
     set_property(TARGET "flamegpu_resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
 
     # Link resources and the static lib
-    target_link_libraries("flamegpu" PUBLIC flamegpu_resources)
+    target_link_libraries(flamegpu PUBLIC flamegpu_resources)
 
     # Define a function to list the runtime libraries for the visualiser static lib, for downstream targets to copy to any required locations (i.e. pyflamegpu). This reduces the amount of overlap.
     # Todo: Rename this? May be possible to replace during cmake --install
@@ -1021,6 +1021,6 @@ if(FLAMEGPU_VISUALISATION)
 endif()
 
 # Put within FLAMEGPU filter
-flamegpu_set_target_folder(${PROJECT_NAME} "FLAMEGPU")
+flamegpu_set_target_folder(flamegpu FLAMEGPU)
 # Put the tinyxml2 in the folder
 flamegpu_set_target_folder("tinyxml2" "FLAMEGPU/Dependencies")
