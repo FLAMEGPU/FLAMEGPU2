@@ -672,6 +672,11 @@ endif()
 
 # Create the library target and set various properties
 add_library(flamegpu STATIC ${ALL_SRC})
+add_library(flamegpu::flamegpu ALIAS flamegpu)
+
+if(NOT TARGET flamegpu::flamegpu)
+    message(FATAL_ERROR "yolo")
+endif()
 
 # Require C++20 as a public target property for C++ & CUDA/HIP
 target_compile_features(flamegpu PUBLIC cxx_std_20)
