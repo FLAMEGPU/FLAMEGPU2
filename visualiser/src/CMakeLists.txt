@@ -242,7 +242,7 @@ endif()
 
 # Specify include directories which are not implicit from link interfaces
 target_include_directories("${PROJECT_NAME}" SYSTEM PRIVATE ${IL_INCLUDE_DIR})
-target_include_directories("${PROJECT_NAME}" SYSTEM PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../external")
+target_include_directories("${PROJECT_NAME}" SYSTEM PRIVATE "${FLAMEGPU_ROOT}/external")
 # The main include directory should be public.
 target_include_directories("${PROJECT_NAME}" PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 # The source directory should be private
