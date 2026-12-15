@@ -1,8 +1,6 @@
 # Minimum CMake version 3.25.2 for CUDA --std=c++20
 cmake_minimum_required(VERSION 3.25.2...4.3.0 FATAL_ERROR)
 
-# Todo: add lint-only support by moving file lists early (previously possible for the vis) 
-
 # Set the location of the ROOT flame gpu project relative to this CMakeList.txt
 get_filename_component(FLAMEGPU_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/.. REALPATH)
 
@@ -14,8 +12,6 @@ project(flamegpu LANGUAGES NONE VERSION ${FLAMEGPU_VERSION})
 
 # Include sources.cmake which contains the ~400 lines of source file definitions
 include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
-
-# Todo: Could define lint targets here to enable lint-only builds without the need for CUDA/HIP (when the rest of the CMake project opts-in too)
 
 # Enable C/CXX/CUDA/HIP as required, and set the GPU architectures to use
 include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)

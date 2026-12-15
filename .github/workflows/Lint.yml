@@ -22,32 +22,15 @@ defaults:
 
 jobs:
   cpplint:
-    runs-on: ${{ matrix.cudacxx.os }}
-    name: "cpplint (${{ matrix.cudacxx.cuda }}, ${{ matrix.cudacxx.os }})"
-    strategy:
-      fail-fast: false
-      # Multiplicative build matrix
-      # optional exclude: can be partial, include: must be specific
-      matrix:
-        cudacxx:
-          - cuda: "12.4"
-            os: ubuntu-22.04
+    runs-on: ubuntu-26.04
+    name: "cpplint"
     env:
       # Define constants
       BUILD_DIR: "build"
-      FLAMEGPU_BUILD_TESTS: "ON"
-      # Port matrix options to environment, for more portability.
-      CUDA: ${{ matrix.cudacxx.cuda }}
       OS: ${{ matrix.cudacxx.os }}
 
     steps:
     - uses: actions/checkout@v6
-
-    - name: Install CUDA
-      if: ${{ startswith(env.OS, 'ubuntu') && env.CUDA != '' }}
-      env:
-        cuda: ${{ env.CUDA }}
-      run: .github/scripts/install_cuda_ubuntu.sh
 
     - name: Install cpplint
       run: |
@@ -57,13 +40,10 @@ jobs:
     - name: Add custom problem matchers for annotations
       run: echo "::add-matcher::.github/problem-matchers.json"
 
-    - name: Configure cmake
+    - name: Configure cmake (FLAMEGPU_BACKEND=OFF)
       run: >
         cmake . -B "${{ env.BUILD_DIR }}"
-        -Werror=dev
-        -DCMAKE_WARN_DEPRECATED="OFF"
-        -DFLAMEGPU_WARNINGS_AS_ERRORS="ON"
-        -DFLAMEGPU_BUILD_TESTS="${{ env.FLAMEGPU_BUILD_TESTS }}"
+        -DFLAMEGPU_BACKEND="OFF"
 
     - name: Lint
       working-directory: ${{ env.BUILD_DIR }}

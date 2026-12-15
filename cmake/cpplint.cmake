@@ -19,9 +19,7 @@ if(NOT CPPLINT_EXECUTABLE)
     " In most cases command 'pip install cpplint' should be sufficient.")
 endif()
 
-# Decalre a function to create the all_lint target, if cpplint was found.
-
-# Create an all_lint target if cpplint is available
+# Declare a function to create the all_lint target, if cpplint was found.
 function(flamegpu_create_all_lint_target)
     if(CPPLINT_EXECUTABLE AND NOT TARGET all_lint)
         # Add a custom target to lint all child projects. Dependencies are specified in child projects.
@@ -58,7 +56,7 @@ function(flamegpu_new_linter_target NAME SRC)
     endforeach()
 
     # Only lint accepted file type extensions h++, hxx, cuh, cu, c, c++, cxx, cc, hpp, h, cpp, hh
-    list(FILTER SRC INCLUDE REGEX ".*\\.(h\\+\\+|hxx|cuh|cu|c|c\\+\\+|cxx|cc|hpp|h|cpp|hh)$")
+    list(FILTER SRC INCLUDE REGEX ".*\\.(h\\+\\+|hxx|cuh|cu|c|c\\+\\+|cxx|cc|hpp|h|cpp|hh|inl)$")
 
     # Build a list of arguments to pass to CPPLINT
     LIST(APPEND CPPLINT_ARGS "")
@@ -97,4 +95,29 @@ function(flamegpu_new_linter_target NAME SRC)
         set_property(GLOBAL PROPERTY USE_FOLDERS ON)
         set_property(TARGET "lint_${NAME}" PROPERTY FOLDER "Lint")
     endif ()
+endfunction()
+
+# Define a function which creates a target to lint all files known to git, making it part of lint_all
+# This is for CUDA-less linting CI. 
+function(flamegpu_create_lint__everything)
+    # Hopefully no one will name a model _everything and configure FLAMEGPU_BACKEND=OFF
+    if(CPPLINT_EXECUTABLE AND NOT TARGET lint__everything)
+        # If available, use git to find tracked files with certain extensions
+        find_package(Git QUIET)
+        if(GIT_FOUND AND EXISTS "${FLAMEGPU_ROOT}/.git")
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" ls-files -- "*.cpp" "*.cu" "*.h" "*.cuh" "*.inl" ":(exclude)external/**"
+                WORKING_DIRECTORY "${FLAMEGPU_ROOT}"
+                OUTPUT_VARIABLE _git_ls_files_output
+                OUTPUT_STRIP_TRAILING_WHITESPACE)
+            string(REPLACE "\n" ";" _git_ls_files_output "${_git_ls_files_output}")
+            list(TRANSFORM _git_ls_files_output PREPEND "${FLAMEGPU_ROOT}/")
+
+            # If the list is not empty, create a new lint target.
+            if (_git_ls_files_output)
+                flamegpu_new_linter_target(_everything "${_git_ls_files_output}")
+                message(STATUS "all_lint enabled with FLAMEGPU_BACKEND=OFF")
+            endif()
+        endif()
+    endif()
 endfunction()
