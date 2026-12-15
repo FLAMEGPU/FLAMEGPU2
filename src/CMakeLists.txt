@@ -307,7 +307,7 @@ set(SRC_FLAMEGPU_VISUALISER
 
 # Visualisation headers, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
 # Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal only (but with public)
-SET(SRC_VISUALISER_INCLUDE_INTERNAL
+SET(SRC_INCLUDE_VISUALISER_INTERNAL
     #Todo: only used in src/ - could move to src (post flamegpu_visualiser merge)
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/FLAMEGPU_Visualisation.h
     # The following are used in include/flamegpu/visualiser/ so must be public
@@ -321,7 +321,7 @@ SET(SRC_VISUALISER_INCLUDE_INTERNAL
 )
 # Visualisation headers and source, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
 # Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal
-SET(SRC_VISUALISER_SRC
+SET(SRC_FLAMEGPU_VISUALISER_INTERNAL
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Visualiser.h
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/VisException.h
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/Resources.h
@@ -415,6 +415,36 @@ SET(SRC_VISUALISER_SRC
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/HUD.cpp
 )
 
+# Define the list of resources to embed in the binary via cmrc (if visualisation is enabled.)
+# These must be in a subdirectory of the CMAKE_CURRENT_SOURCE_DIR (i.e. src/)
+# Tdir: These shaders are setup to receive an appended rotation function
+# Tcolor: These shaders are setup to receive an appended color function
+SET(FLAMEGPU_VISUALISER_RESOURCES_ALL
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu_icon.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu_icon.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu.png
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_phong.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/default.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/text.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sprite2d.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color_noshade.frag
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/icosphere.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sphere.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/cube.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/teapot.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/stuntplane.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyramid.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/arrowhead.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_a.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_b.obj
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tpos_Tdir_Tscale.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tcolor_Tpos_Tdir_Tscale.vert
+    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat_Tcolor.frag
+)
+
 # Todo: Could define lint targets here to enable lint-only builds without the need for CUDA/HIP (when the rest of the CMake project opts-in too)
 
 # Enable C/CXX/CUDA/HIP as required, and set the GPU architectures to use
@@ -472,12 +502,15 @@ option(FLAMEGPU_SEATBELTS "Enable runtime checks which harm performance for rele
 
 # Option to enable/disable building the flamegpu visualiser into the flamegpu
 option(FLAMEGPU_VISUALISATION "Enable FLAMEGPU visualisation support" OFF)
-# FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=HIP
-if (FLAMEGPU_VISUALISATION AND FLAMEGPU_BACKEND STREQUAL "HIP")
-    message(FATAL_ERROR
-        "  FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
-        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1369 for more information.\n"
-    )
+if (FLAMEGPU_VISUALISATION)
+    # FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=HIP
+    if (FLAMEGPU_BACKEND STREQUAL "HIP")
+        message(FATAL_ERROR
+            "  FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
+            "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1369 for more information.\n"
+        )
+    endif()
+    message(STATUS "FLAMEGPU_VISUALISATION enabled")
 endif()
 
 # Option to enable/disable the default status of JitifyCache
@@ -524,7 +557,7 @@ if(FLAMEGPU_VERSION_FULL)
     message(STATUS "${PROJECT_NAME} version ${FLAMEGPU_VERSION_FULL}")
 endif()
 
-# Configure the version header file. Ideally this would configure a .cpp file in the build directory, but that doesn't allow for rtc header include checking sub major/minor/patch.
+# Configure the version source file, which embeds some build info which is not present in the version.h (our single source of version truth)
 set(DYNAMIC_VERSION_SRC_SRC "${FLAMEGPU_ROOT}/cmake/version.cpp.in")
 configure_file(${DYNAMIC_VERSION_SRC_SRC} ${DYNAMIC_VERSION_SRC_DEST} @ONLY)
 
@@ -543,19 +576,20 @@ else()
     endif()
 endif()
 
-# Specify source files for the static library
-# Can't do this automatically, as CMake wouldn't know when to regen (as CMakeLists.txt would be unchanged)
-# version.h is automatically generated so does not exist prior to configure time
-
+# Build the combined lists of source files 
+# Todo: rather than precompute lists, define the library first then specify target_sources (which are relative to this file)
+#     : Use a file set for the different lists, and gets on well with install()
 # If visualisation is enabled, the the visualiser inc/src files must be in the appropriate lists
 if (FLAMEGPU_VISUALISATION)
     SET(SRC_INCLUDE
         ${SRC_INCLUDE}
-        ${SRC_INCLUDE_VISUALISER_PUBLIC}
+        ${SRC_INCLUDE_VISUALISER_PUBLIC} 
+        ${SRC_INCLUDE_VISUALISER_INTERNAL} # previously in flamegpu_visualiser 
     )
     SET(SRC_FLAMEGPU
         ${SRC_FLAMEGPU}
         ${SRC_FLAMEGPU_VISUALISER}
+        ${SRC_FLAMEGPU_VISUALISER_INTERNAL} # previously in flamegpu_visualiser
     )
 endif()
 # Build the list of all source files.
@@ -564,6 +598,7 @@ SET(ALL_SRC
     ${SRC_FLAMEGPU}
     ${SRC_DYNAMIC}
 )
+# Todo: This can be replaced by file sets too (as a way to forward values onto swig)
 SET(FLAMEGPU_INCLUDE ${SRC_INCLUDE} CACHE INTERNAL "Include files required by FLAMEGPU RTC")
 
 # Setup Visual Studio (and eclipse) filters, using the TREE variant separating header and source files.
@@ -581,7 +616,7 @@ foreach(FILEPATH IN LISTS ALL_SRC)
     unset(ABS_FILEPATH)
 endforeach()
 
-# Filter files which cannot be used with sourge_group(TREE) into separate lists.
+# Filter files which cannot be used with source_group(TREE) into separate lists.
 set(SRC_GROUP_TREE_COMPATIBLE "${ABS_ALL_SRC}")
 set(SRC_GROUP_MANUAL "${ABS_ALL_SRC}")
 list(FILTER SRC_GROUP_TREE_COMPATIBLE INCLUDE REGEX "^${FLAMEGPU_ROOT_ESCAPE}/")
@@ -590,9 +625,9 @@ unset(ABS_ALL_SRC)
 
 # Filter out header and source files separately for those which can use TREE
 set(SRC_GROUP_TREE_COMPATIBLE_HEADERS "${SRC_GROUP_TREE_COMPATIBLE}")
-list(FILTER SRC_GROUP_TREE_COMPATIBLE_HEADERS INCLUDE REGEX ".*\.(h|hpp|cuh)$")
+list(FILTER SRC_GROUP_TREE_COMPATIBLE_HEADERS INCLUDE REGEX ".*\.(h|hpp|cuh|inl)$")
 set(SRC_GROUP_TREE_COMPATIBLE_SOURCES "${SRC_GROUP_TREE_COMPATIBLE}")
-list(FILTER SRC_GROUP_TREE_COMPATIBLE_SOURCES EXCLUDE REGEX ".*\.(h|hpp|cuh)$")
+list(FILTER SRC_GROUP_TREE_COMPATIBLE_SOURCES EXCLUDE REGEX ".*\.(h|hpp|cuh|inl)$")
 # Apply source group filters with TREE, using CMake's default "Header Files" and "Source Files" for consistency
 source_group(TREE ${FLAMEGPU_ROOT} PREFIX "Header Files" FILES ${SRC_GROUP_TREE_COMPATIBLE_HEADERS})
 source_group(TREE ${FLAMEGPU_ROOT} PREFIX "Source Files" FILES ${SRC_GROUP_TREE_COMPATIBLE_SOURCES})
@@ -603,9 +638,9 @@ unset(SRC_GROUP_TREE_COMPATIBLE)
 
 # Filter out header and source files which CANNOT use TREE (dynamic files if build is not a child of the repo, i.e. model template)
 set(SRC_GROUP_MANUAL_HEADERS "${SRC_GROUP_MANUAL}")
-list(FILTER SRC_GROUP_MANUAL_HEADERS INCLUDE REGEX ".*\.(h|hpp|cuh)$")
+list(FILTER SRC_GROUP_MANUAL_HEADERS INCLUDE REGEX ".*\.(h|hpp|cuh|inl)$")
 set(SRC_GROUP_MANUAL_SOURCES "${SRC_GROUP_MANUAL}")
-list(FILTER SRC_GROUP_MANUAL_SOURCES EXCLUDE REGEX ".*\.(h|hpp|cuh)$")
+list(FILTER SRC_GROUP_MANUAL_SOURCES EXCLUDE REGEX ".*\.(h|hpp|cuh|inl)$")
 # Apply source group filters WITHOUT TREE, using CMake's default "Header Files" and "Source Files" for consistency
 # These will just be placed in the root of the folder, as we cannot have a ../ type setup in sources, so no point bothering with directories
 source_group("Header Files" FILES ${SRC_GROUP_MANUAL_HEADERS})
@@ -615,8 +650,7 @@ unset(SRC_GROUP_MANUAL_HEADERS)
 unset(SRC_GROUP_MANUAL_SOURCES)
 unset(SRC_GROUP_MANUAL)
 
-
-# Ensure that .cuh files are treated as hip if using hip
+# Ensure that .cu files are treated as hip if using hip
 if(CMAKE_HIP_COMPILER)
     foreach(source_file IN LISTS ALL_SRC)
         if(source_file MATCHES "\\.cu$")
@@ -625,15 +659,24 @@ if(CMAKE_HIP_COMPILER)
     endforeach()
 endif()
 
+# Create the linter target for flamegpu2, which will always include visualisation headers (even if not enabled)
+if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
+    if (FLAMEGPU_VISUALISATION)
+        # If vis is enabled, just use ALL_SRC
+        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC}")
+    else()
+        # If vis is not enabled, pass in the vis source files too - always lint the visualiser
+        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER};${SRC_INCLUDE_VISUALISER_INTERNAL};${SRC_FLAMEGPU_VISUALISER_INTERNAL}")
+    endif()
+endif()
 
 # Create the library target and set various properties
 add_library(${PROJECT_NAME} STATIC ${ALL_SRC})
 
-# Require C++20 as a public target property for C++ and CUDA, with no extensions, and the standard is required
+# Require C++20 as a public target property for C++ & CUDA/HIP
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_20)
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_EXTENSIONS OFF)
 set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD_REQUIRED ON)
-
 if(CMAKE_CUDA_COMPILER_LOADED)
     target_compile_features(${PROJECT_NAME} PUBLIC cuda_std_20)
     set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_EXTENSIONS OFF)
@@ -646,7 +689,6 @@ if(CMAKE_HIP_COMPILER_LOADED)
 endif()
 
 # Add compiler definitions to identify if CUDA or HIP are in use.
-# This allows correct guarding of includes when CUDA/HIP predefined macros are not always available (i.e. in pure CXX files, where types may be needed)
 if(CMAKE_CUDA_COMPILER_LOADED)
     target_compile_definitions(${PROJECT_NAME} PUBLIC "FLAMEGPU_USE_CUDA")
 endif()
@@ -664,7 +706,7 @@ flamegpu_enable_compiler_warnings(TARGET "${PROJECT_NAME}")
 # Apply common compiler settings
 flamegpu_common_compiler_settings(TARGET "${PROJECT_NAME}")
 
-# Ensure that DEBUG macros and -G are set for debug NVCC builds, as public properties so they are inherrited by consumers. Used in include files.
+# Ensure that DEBUG macros and -G are set for debug NVCC builds, as public properties so they are inherited by consumers. Used in include files.
 target_compile_options(${PROJECT_NAME} PUBLIC "$<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<CONFIG:Debug>>:-G>")
 target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:DEBUG>)
 target_compile_definitions(${PROJECT_NAME} PUBLIC $<$<CONFIG:Debug>:_DEBUG>)
@@ -699,7 +741,6 @@ unset(FLAMEGPU_GPURAND_ENGINE_UPPER)
 
 # Telemetry (perform this check here are not in common as it only effects the library build)
 if (FLAMEGPU_SHARE_USAGE_STATISTICS)
-    # If on, then set pre-processor
     target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_SHARE_USAGE_STATISTICS=1)
 else()
     message(STATUS "FLAMEGPU_SHARE_USAGE_STATISTICS is not selected. \n\n"
@@ -712,29 +753,21 @@ endif()
 
 # If telemetry notice suppression is enabled, forward it to the compiler. 
 if (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE)
-    # If on, then set pre-processor
     target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE=1)
 endif()
 
 # If telemetry test mode is enabled, forward it to the compiler. 
 if (FLAMEGPU_TELEMETRY_TEST_MODE)
-    # If on, then set pre-processor
     target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_TELEMETRY_TEST_MODE=1)
 endif()
 
-# enable "fpic" for linux to allow shared libraries to be build from the static library (required for swig)
+# Enable "fpic" for linux to allow shared libraries to be build from the static library (required for swig)
 set_property(TARGET ${PROJECT_NAME} PROPERTY POSITION_INDEPENDENT_CODE ON)
 
 # Activate MPI support (distributed ensembles)
 if (FLAMEGPU_ENABLE_MPI)
     find_package(MPI REQUIRED)
     if (MPI_CXX_FOUND)
-        # If CMake is older than 3.20.1, FindMPI may incorrectly wrap link options when CUDA is enabled.
-        # It is not guaranteed to be a problem, so we should warn rather than error.
-        # https://gitlab.kitware.com/cmake/cmake/-/issues/21887
-        if(CMAKE_VERSION VERSION_LESS 3.20.1)
-            message(WARNING "CMake < 3.20.1 may result in link errors with FLAMEGPU_ENABLE_MPI=ON for some MPI installations. Consider using CMake >= 3.20.1.")
-        endif()
         # If the MPI installation brings in -flto (i.e. Ubuntu 22.04 libmpich-dev), warn about it and suggest a reconfiguration.
         if(MPI_CXX_COMPILE_OPTIONS MATCHES ".*\-flto.*")
             message(WARNING
@@ -750,11 +783,11 @@ if (FLAMEGPU_ENABLE_MPI)
     endif()
 endif()
 
-# Make GLM accessible via include. PUBLIC so this is usable by downstream projects
-# @todo - make the vis cmake/glm create a target to use.
+# Make GLM accessible via include
 if (FLAMEGPU_ENABLE_GLM)
     if(TARGET glm::glm)
         # Get the interface include directories property from the glm target to forward onto nvrtc, which is a bit grim (i.e. not portable/installable)
+        # Todo: FLAMEGPU_GLM_PATH will need fixing for cmake --install
         target_link_libraries(${PROJECT_NAME} PUBLIC glm::glm)
         target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_USE_GLM)
         get_target_property(glm_inc_path glm::glm INTERFACE_INCLUDE_DIRECTORIES)
@@ -770,7 +803,6 @@ if (FLAMEGPU_ENABLE_ADVANCED_API)
     target_compile_definitions(${PROJECT_NAME} PUBLIC FLAMEGPU_ADVANCED_API)
 endif()  
 
-
 if (NOT FLAMEGPU_RTC_DISK_CACHE)
     # Only used in source files, so can be private
     target_compile_definitions(${PROJECT_NAME} PRIVATE FLAMEGPU_DISABLE_RTC_DISK_CACHE)
@@ -782,7 +814,7 @@ endif ()
 
 # Enable RDC
 if(CMAKE_CUDA_COMPILER_LOADED)
-    set_property(TARGET ${PROJECT_NAME}  PROPERTY CUDA_SEPARABLE_COMPILATION ON)
+    set_property(TARGET ${PROJECT_NAME} PROPERTY CUDA_SEPARABLE_COMPILATION ON)
 endif()
 if(CMAKE_HIP_COMPILER_LOADED)
     target_compile_options(${PROJECT_NAME} PUBLIC $<$<COMPILE_LANGUAGE:HIP>:-fgpu-rdc>)
@@ -798,6 +830,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE Tinyxml2::tinyxml2)
 target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
 
 if(CMAKE_CUDA_COMPILER_LOADED)
+    # Todo: public link cudart (shared) here? This may resolve windows CUDA 13+ shared vs hybrid warnings.
     target_link_libraries(${PROJECT_NAME} PUBLIC CUDA::cuda_driver)
     # CCCL for Cub and thrust (and libcudacxx) targets are not imported targets, so they do not use -isystem, so warnings must be suppressed as pragmas if required. This is due to nvcc magic implicit include directory search ordering
     target_link_libraries(${PROJECT_NAME} PUBLIC CCCL::CCCL)
@@ -816,6 +849,7 @@ if(CMAKE_HIP_COMPILER_LOADED)
     target_link_libraries(${PROJECT_NAME} PUBLIC hip::hiprand)
 endif()
 
+# Link against nvtx/roctx dependencies if needed
 if(CMAKE_CUDA_COMPILER_LOADED)
     if(FLAMEGPU_ENABLE_PROFILING AND TARGET NVTX::nvtx)
         target_link_libraries(${PROJECT_NAME} PUBLIC NVTX::nvtx)
@@ -840,28 +874,21 @@ if(CMAKE_CUDA_COMPILER_LOADED)
     target_compile_definitions(${PROJECT_NAME} PUBLIC "JITIFY_PRINT_LOG")
 endif()
 
-# Link against dl if available. This used to be implied from somewhere...
+# Link against dl if available
 if(CMAKE_DL_LIBS)
     target_link_libraries(${PROJECT_NAME} PUBLIC ${CMAKE_DL_LIBS})
 endif()
 
-# Ensure we link against pthread / windows equilvalent. This was previously implied
+# Ensure we link against pthread / windows equilvalent
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(${PROJECT_NAME} PRIVATE Threads::Threads)
 
 # Also set as startup project (if top level project)
 set_property(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"  PROPERTY VS_STARTUP_PROJECT "${PROJECT_NAME}")
+
 # Visualiser (optional)
 if(FLAMEGPU_VISUALISATION)
-    message(STATUS "FLAMEGPU_VISUALISATION enabled")
-
-    # Define the list of source files early, for lint-only configurations
-    SET(VISUALISER_ALL
-        ${SRC_VISUALISER_INCLUDE_INTERNAL}
-        ${SRC_VISUALISER_SRC}
-    )
-
     # OpenGL is required for visualisation
     find_package(OpenGL REQUIRED)
     # Output status message confirming which opengl is being used. 
@@ -885,9 +912,6 @@ if(FLAMEGPU_VISUALISATION)
     include(${FLAMEGPU_ROOT}/cmake/dependencies/freetype.cmake)
     include(${FLAMEGPU_ROOT}/cmake/dependencies/devil.cmake)
     include(${FLAMEGPU_ROOT}/cmake/dependencies/imgui.cmake)
-
-    # Add the old flamegpu_visualiser target sources as private to flamegpu, rather than defining a separate target.
-    target_sources(flamegpu PRIVATE ${VISUALISER_ALL})
 
     # Prevent fscanf warnings for msvc
     if (WIN32)
@@ -957,34 +981,7 @@ if(FLAMEGPU_VISUALISATION)
     # Define a cmrc resource library which embeds images, shaders and object files into the binary
     # NOTE: The build step for resources embeds them as base64, this should not be used for large files.
     include(${FLAMEGPU_ROOT}/cmake/dependencies/cmakerc.cmake)
-    # Tdir: These shaders are setup to receive an appended rotation function
-    # Tcolor: These shaders are setup to receive an appended color function
-    SET(RESOURCES_ALL
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu_icon.png
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu_icon.png
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu.png
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu.png
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat.frag
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_phong.frag
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/default.vert
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/text.frag
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sprite2d.frag
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color.vert
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color_noshade.frag
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/icosphere.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sphere.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/cube.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/teapot.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/stuntplane.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyramid.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/arrowhead.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_a.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_b.obj
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tpos_Tdir_Tscale.vert
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tcolor_Tpos_Tdir_Tscale.vert
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat_Tcolor.frag
-    )
-    cmrc_add_resource_library(flamegpu_resources ${RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR})
+    cmrc_add_resource_library(flamegpu_resources ${FLAMEGPU_VISUALISER_RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR})
     # Enable fPIC for resources (for wheel packaging)
     set_property(TARGET "flamegpu_resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
 
@@ -993,6 +990,7 @@ if(FLAMEGPU_VISUALISATION)
 
     # Define a function to list the runtime libraries for the visualiser static lib, for downstream targets to copy to any required locations (i.e. pyflamegpu). This reduces the amount of overlap.
     # Todo: Rename this? May be possible to replace during cmake --install
+    # Todo: Rather than having this function, we should be able to define imported shared libraries and extract them from the target rather than a separate list.
     if (NOT COMMAND flamegpu_visualiser_get_runtime_depenencies)
         function(flamegpu_visualiser_get_runtime_depenencies runtime_dependencies)
             # windows only, and only with non-target dependencies. Fancier CMake based dependency stuff might be possible, but might require newer cmake or an install phase
@@ -1012,55 +1010,14 @@ if(FLAMEGPU_VISUALISATION)
         endfunction()
     endif()
 
-    # Todo: Double check how this now appears in 
-    if (CMAKE_USE_FOLDERS)
-        # Setup Visual Studio (and eclipse) filters
-        set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-        #src/.h
-        set(T_SRC "${SRC_VISUALISER_SRC}")
-        list(FILTER T_SRC INCLUDE REGEX ".*\.(h|hpp|cuh)$")
-        source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX src/headers FILES ${T_SRC})
-        #src/.cpp
-        set(T_SRC "${SRC_VISUALISER_SRC}")
-        list(FILTER T_SRC EXCLUDE REGEX ".*\.(h|hpp|cuh)$")
-        source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX src/src FILES ${T_SRC})
-        #include/*
-        set(T_SRC "${SRC_VISUALISER_INCLUDE_INTERNAL}")
-        source_group(TREE ${FLAMEGPU_ROOT}/include/flamegpu/visualiser PREFIX include FILES ${T_SRC})
+    # Ensure dependencies are put int he correct visual studio folders
+    # Todo: Double check how this now appears in visual studio. Vis sources should just be mixed in.
+    flamegpu_set_target_folder("flamegpu_resources" "FLAMEGPU/Dependencies")
+    flamegpu_set_target_folder("freetype" "FLAMEGPU/Dependencies")
+    flamegpu_set_target_folder("imgui" "FLAMEGPU/Dependencies")
 
-        # Place the visualiser target in the FLAMEGPU folder (for consistency)
-        if (TARGET "flamegpu_visualiser")
-            set_property(TARGET "flamegpu_visualiser" PROPERTY FOLDER "FLAMEGPU")
-        endif()
-        # The all_lint target blongs in the Lint folder.
-        if (TARGET all_lint)
-            set_property(TARGET all_lint PROPERTY FOLDER "Lint")
-        endif()
-        # Place dependency targets in a folder.
-        if (TARGET freetype)
-            set_property(TARGET "freetype" PROPERTY FOLDER "FLAMEGPU/Dependencies")
-        endif()
-        if (TARGET flamegpu_resources)
-            set_property(TARGET "flamegpu_resources" PROPERTY FOLDER "FLAMEGPU/Dependencies")
-        endif()
-        if (TARGET imgui)
-            set_property(TARGET "imgui" PROPERTY FOLDER "FLAMEGPU/Dependencies")
-        endif()
-    endif()
-    # Set the definition on the library
+    # Set the definition on the library target
     target_compile_definitions(flamegpu PUBLIC FLAMEGPU_VISUALISATION) 
-endif()
-
-# Flag the new linter target and the files to be linted, if enabled. Ensure vis sources are linted even if vis is not enabled (mostly for CI)
-# Todo: can this be extracted from the target? (although that would not work for lint-only)
-if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
-    if (FLAMEGPU_VISUALISATION)
-        # If vis is enabled, just use ALL_SRC
-        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC}")
-    else()
-        # If vis is not enabled, pass in the vis source files too - always lint the visualiser
-        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER}")
-    endif()
 endif()
 
 # Put within FLAMEGPU filter
