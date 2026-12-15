@@ -981,12 +981,12 @@ if(FLAMEGPU_VISUALISATION)
     # Define a cmrc resource library which embeds images, shaders and object files into the binary
     # NOTE: The build step for resources embeds them as base64, this should not be used for large files.
     include(${FLAMEGPU_ROOT}/cmake/dependencies/cmakerc.cmake)
-    cmrc_add_resource_library(flamegpu_resources ${FLAMEGPU_VISUALISER_RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR})
+    cmrc_add_resource_library(flamegpu_resources ${FLAMEGPU_VISUALISER_RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser)
     # Enable fPIC for resources (for wheel packaging)
     set_property(TARGET "flamegpu_resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
 
     # Link resources and the static lib
-    target_link_libraries(flamegpu PUBLIC flamegpu_resources)
+    target_link_libraries(flamegpu PRIVATE flamegpu_resources)
 
     # Define a function to list the runtime libraries for the visualiser static lib, for downstream targets to copy to any required locations (i.e. pyflamegpu). This reduces the amount of overlap.
     # Todo: Rename this? May be possible to replace during cmake --install
