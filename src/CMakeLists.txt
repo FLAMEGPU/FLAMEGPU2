@@ -12,135 +12,9 @@ include(${FLAMEGPU_ROOT}/cmake/version.cmake)
 # Set the project with no languages initially, in case of doxygen only builds.
 project(flamegpu LANGUAGES NONE VERSION ${FLAMEGPU_VERSION})
 
-# Enable C/CXX/CUDA/HIP as required, and set the GPU architectures to use
-include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)
-flamegpu_enable_languages()
-
-# If no CUDA or HIP compiler, it must be a docs only build and early exit
-if(NOT (CMAKE_CUDA_COMPILER_LOADED OR CMAKE_HIP_COMPILER_LOADED))
-    include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
-    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
-        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}" "")
-    endif()
-    return()
-endif()
-
-# Ensure this is not an in-source build
-include(${FLAMEGPU_ROOT}/cmake/OutOfSourceOnly.cmake)
-
-# include for dependent options
-include(CMakeDependentOption)
-
-# option to opt-out of sharing usage statistics, reads from the env var FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT first which is treated as a cmake bool if it is defined.
-set (FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT ON)
-# If the environment variable is defined and not truth-y, turn it off.
-if (DEFINED ENV{FLAMEGPU_SHARE_USAGE_STATISTICS} AND NOT "$ENV{FLAMEGPU_SHARE_USAGE_STATISTICS}")
-    set (FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT OFF)
-endif()
-# Option to opt-in to sharing usage statistics
-option(FLAMEGPU_SHARE_USAGE_STATISTICS "Support for academic software is dependant on evidence of impact. Enabling this sends anonymous usage statistics so that we can continue to develop it under a free license." ${FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT})
-unset(FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT)
-
-# dependent option to suppress the telemetry notice if telemetry is off.
-set (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT OFF)
-# If the environment variable is defined and is truth-y, turn it on.
-if (DEFINED ENV{FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE} AND "$ENV{FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE}")
-    set (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT ON)
-endif()
-cmake_dependent_option(FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE "Suppress notice encouraging telemetry to be enabled, which is emitted once per binary execution if telemetry is disabled." ${FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT} "NOT FLAMEGPU_SHARE_USAGE_STATISTICS" ${FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT} )
-unset(FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT)
-
-# advanced developer option to switch telemetry to a test mode, which is reported separately on telemetry hub.
-set (FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT OFF)
-# If the environment variable is defined and is truth-y, turn it on.
-if (DEFINED ENV{FLAMEGPU_TELEMETRY_TEST_MODE} AND "$ENV{FLAMEGPU_TELEMETRY_TEST_MODE}")
-    set (FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT ON)
-endif()
-cmake_dependent_option(FLAMEGPU_TELEMETRY_TEST_MODE "Intended for use during development of FLAMEGPU rather than use" ${FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT} "FLAMEGPU_SHARE_USAGE_STATISTICS" ${FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT} )
-mark_as_advanced(FLAMEGPU_TELEMETRY_TEST_MODE)
-unset(FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT)
-
-# Option to enable/disable runtime checks which may impact performance
-# This will primarily prevent device code from reporting errors
-option(FLAMEGPU_SEATBELTS "Enable runtime checks which harm performance for release/profile builds.\nThis should only be disabled after a model is known to be correct." ON)
-
-# Option to enable/disable building the flamegpu visualiser into the flamegpu
-option(FLAMEGPU_VISUALISATION "Enable FLAMEGPU visualisation support" OFF)
-# FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=HIP
-if (FLAMEGPU_VISUALISATION AND FLAMEGPU_BACKEND STREQUAL "HIP")
-    message(FATAL_ERROR
-        "  FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
-        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1369 for more information.\n"
-    )
-endif()
-
-# Option to enable/disable the default status of JitifyCache
-option(FLAMEGPU_RTC_DISK_CACHE "Enable caching of RTC kernels to disk by default (this can still be overridden programatically)." ON)
-
-# Option to enable/disable logging of dynamic RTC files to disk
-option(FLAMEGPU_RTC_EXPORT_SOURCES "Export RTC source files to disk at runtime" OFF)
-
-# Option to enable / disable linting of the flamegpu target by default, so repos which consume this repository via add_subdir do not create the lint_flamegpu target or include it in all_lint by default.
-# Defaults to OFF unless this, or FLAMEGPU_ROOT is the top level project.
-# cmake_dependent option wouldn't cooperate.
-set(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT OFF)
-if ("${CMAKE_SOURCE_DIR}" STREQUAL "${CMAKE_CURRENT_LIST_DIR}" OR "${CMAKE_SOURCE_DIR}" STREQUAL "${FLAMEGPU_ROOT}")
-    set(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT ON)
-endif()
-option(FLAMEGPU_ENABLE_LINT_FLAMEGPU "Enable creation of the lint_flamegpu target" ${FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT})
-unset(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT)
-
-# Option to enable/disable MPI support
-option(FLAMEGPU_ENABLE_MPI "Enable MPI support for distributed ensembles" OFF)
-# FLAMEGPU_ENABLE_MPI is not currently compatible with FLAMEGPU_BACKEND=HIP
-if (FLAMEGPU_ENABLE_MPI AND FLAMEGPU_BACKEND STREQUAL "HIP")
-    message(FATAL_ERROR
-        "  FLAMEGPU_ENABLE_MPI is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
-        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1371 for more information.\n"
-    )
-endif()
-
-# Option to enable GLM support and put GLM on the include path
-option(FLAMEGPU_ENABLE_GLM "Experimental: Make GLM available to flamegpu2 projects on the include path" OFF)
-mark_as_advanced(FLAMEGPU_ENABLE_GLM)
-
-# Option to enable the "advanced API" - access to high performance internals that may break at any time 
-option(FLAMEGPU_ENABLE_ADVANCED_API "Enable advanced API functionality (C++ only), providing access to internal sim components for high-performance extensions." OFF)
-mark_as_advanced(FLAMEGPU_ENABLE_ADVANCED_API)
-
-# Include common rules.
-include(${FLAMEGPU_ROOT}/cmake/common.cmake)
-# Include the doxygen cmake logic.
-include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
-
-# Output the full FLAMEGPU version
-if(FLAMEGPU_VERSION_FULL)
-    message(STATUS "${PROJECT_NAME} version ${FLAMEGPU_VERSION_FULL}")
-endif()
-
-# Configure the version header file. Ideally this would configure a .cpp file in the build directory, but that doesn't allow for rtc header include checking sub major/minor/patch.
-set(DYNAMIC_VERSION_SRC_SRC "${FLAMEGPU_ROOT}/cmake/version.cpp.in")
-set(DYNAMIC_VERSION_SRC_DEST "${CMAKE_CURRENT_BINARY_DIR}/src/flamegpu/version.cpp")
-configure_file(${DYNAMIC_VERSION_SRC_SRC} ${DYNAMIC_VERSION_SRC_DEST} @ONLY)
-
-# Define output location of static library
-if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-    # If top level project
-    SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${CMAKE_BUILD_TYPE}/)
-    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
-        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}" "")
-    endif()
-else()
-    # If called via add_subdirectory()
-    SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../lib/${CMAKE_BUILD_TYPE}/)
-    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
-        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/.." "")
-    endif()
-endif()
-
-# Specify source files for the static library
-# Can't do this automatically, as CMake wouldn't know when to regen (as CMakeLists.txt would be unchanged)
-# version.h is automatically generated so does not exist prior to configure time
+# Define the lists of source files, early to support docs/lint only builds.
+# Uses explicit lists as CMake rebuilds do not handle globbed files well.
+# Public headers for flamegpu
 SET(SRC_INCLUDE
     ${FLAMEGPU_ROOT}/include/flamegpu/version.h
     ${FLAMEGPU_ROOT}/include/flamegpu/defines.h
@@ -303,6 +177,7 @@ SET(SRC_INCLUDE
     ${FLAMEGPU_ROOT}/include/flamegpu/detail/TestSuiteTelemetry.h
     ${FLAMEGPU_ROOT}/include/flamegpu/detail/JitifyCache.h
 )
+# Source files for the core flamegpu library
 SET(SRC_FLAMEGPU
     ${FLAMEGPU_ROOT}/src/flamegpu/exception/FLAMEGPUException.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/exception/FLAMEGPUDeviceException.cu
@@ -391,11 +266,13 @@ SET(SRC_FLAMEGPU
     ${FLAMEGPU_ROOT}/src/flamegpu/detail/JitifyCache.cu
     ${FLAMEGPU_ROOT}/src/flamegpu/detail/TestSuiteTelemetry.cpp
 )
+# Dynamic source files within the build directory
+set(DYNAMIC_VERSION_SRC_DEST "${CMAKE_CURRENT_BINARY_DIR}/src/flamegpu/version.cpp")
 SET(SRC_DYNAMIC
     ${DYNAMIC_VERSION_SRC_DEST}
 )
-# List include/visualiser files so they can be linted outside of visualiser builds
-SET(SRC_INCLUDE_VISUALISER
+# Public visualisation headers (formerly the only vis headers in the flamegpu target)
+SET(SRC_INCLUDE_VISUALISER_PUBLIC
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/visualiser_api.h
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/ModelVis.h
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/AgentVis.h
@@ -413,7 +290,7 @@ SET(SRC_INCLUDE_VISUALISER
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/Palette.h
     ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/AutoPalette.h
 )
-# List flamegpu/visualiser files so they can be linted outside of visualiser builds
+# Visualisation source files
 set(SRC_FLAMEGPU_VISUALISER
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ModelVis.cpp    
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/AgentVis.cpp     
@@ -421,17 +298,260 @@ set(SRC_FLAMEGPU_VISUALISER
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/EnvironmentGraphVis.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/StaticModelVis.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/LineVis.cpp
-        ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/PanelVis.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/PanelVis.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/DiscreteColor.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/StaticColor.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/HSVInterpolation.cpp
     ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/ViridisInterpolation.cpp
 )
+
+# Visualisation headers, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
+# Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal only (but with public)
+SET(SRC_VISUALISER_INCLUDE_INTERNAL
+    #Todo: only used in src/ - could move to src (post flamegpu_visualiser merge)
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/FLAMEGPU_Visualisation.h
+    # The following are used in include/flamegpu/visualiser/ so must be public
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/AgentStateConfig.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ModelConfig.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/LineConfig.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/PanelConfig.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/Stock.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/TexBufferConfig.h
+    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ImGuiWidgets.h
+)
+# Visualisation headers and source, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
+# Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal
+SET(SRC_VISUALISER_SRC
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Visualiser.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/VisException.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/Resources.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/FLAMEGPU_Visualisation.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Visualiser.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/config/AgentStateConfig.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/config/ModelConfig.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/VisException.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/Resources.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/warnings.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/fonts.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/fonts.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/camera/NoClipCamera.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Camera.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/FBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Reloadable.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Renderable.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/RenderTarget.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Viewport.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/model/Material.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/BackBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBufferAttachment.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderPass.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/BufferCore.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/UniformBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/DirectionalLight.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/DirectionalLight.inl
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/LightsBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/PointLight.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/PointLight.inl
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/SpotLight.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/SpotLight.inl
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderCore.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderHeader.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/Shaders.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShadersVec.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/PositionFunction.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/DirectionFunction.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ScaleFunction.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/VertexFunction.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D_Multisample.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureBuffer.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureCubeMap.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/ImGuiPanel.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Overlay.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/SplashScreen.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Sprite2D.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Text.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/cuda.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/GLcheck.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/StringUtils.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Axis.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Draw.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Entity.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/HUD.h
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/camera/NoClipCamera.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/model/Material.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/BackBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderPass.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/BufferCore.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/UniformBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/LightsBuffer.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderCore.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/Shaders.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/PositionFunction.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/DirectionFunction.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ScaleFunction.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/VertexFunction.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D_Multisample.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureBuffer.cu.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureCubeMap.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/ImGuiPanel.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Overlay.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/SplashScreen.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Sprite2D.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Text.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/cuda.cu
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Axis.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Draw.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Entity.cpp
+    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/HUD.cpp
+)
+
+# Todo: Could define lint targets here to enable lint-only builds without the need for CUDA/HIP (when the rest of the CMake project opts-in too)
+
+# Enable C/CXX/CUDA/HIP as required, and set the GPU architectures to use
+include(${FLAMEGPU_ROOT}/cmake/enable_languages.cmake)
+flamegpu_enable_languages()
+
+# If no CUDA or HIP compiler, it must be a docs only build and early exit
+if(NOT (CMAKE_CUDA_COMPILER_LOADED OR CMAKE_HIP_COMPILER_LOADED))
+    include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
+    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
+        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}" "")
+    endif()
+    return()
+endif()
+
+# Ensure this is not an in-source build
+include(${FLAMEGPU_ROOT}/cmake/OutOfSourceOnly.cmake)
+
+# Define relevant CMake Options for the src target
+# include for dependent options
+include(CMakeDependentOption)
+
+# option to opt-out of sharing usage statistics, reads from the env var FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT first which is treated as a cmake bool if it is defined.
+set (FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT ON)
+# If the environment variable is defined and not truth-y, turn it off.
+if (DEFINED ENV{FLAMEGPU_SHARE_USAGE_STATISTICS} AND NOT "$ENV{FLAMEGPU_SHARE_USAGE_STATISTICS}")
+    set (FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT OFF)
+endif()
+# Option to opt-in to sharing usage statistics
+option(FLAMEGPU_SHARE_USAGE_STATISTICS "Support for academic software is dependant on evidence of impact. Enabling this sends anonymous usage statistics so that we can continue to develop it under a free license." ${FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT})
+unset(FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT)
+
+# dependent option to suppress the telemetry notice if telemetry is off.
+set (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT OFF)
+# If the environment variable is defined and is truth-y, turn it on.
+if (DEFINED ENV{FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE} AND "$ENV{FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE}")
+    set (FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT ON)
+endif()
+cmake_dependent_option(FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE "Suppress notice encouraging telemetry to be enabled, which is emitted once per binary execution if telemetry is disabled." ${FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT} "NOT FLAMEGPU_SHARE_USAGE_STATISTICS" ${FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT} )
+unset(FLAMEGPU_TELEMETRY_SUPPRESS_NOTICE_DEFAULT)
+
+# advanced developer option to switch telemetry to a test mode, which is reported separately on telemetry hub.
+set (FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT OFF)
+# If the environment variable is defined and is truth-y, turn it on.
+if (DEFINED ENV{FLAMEGPU_TELEMETRY_TEST_MODE} AND "$ENV{FLAMEGPU_TELEMETRY_TEST_MODE}")
+    set (FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT ON)
+endif()
+cmake_dependent_option(FLAMEGPU_TELEMETRY_TEST_MODE "Intended for use during development of FLAMEGPU rather than use" ${FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT} "FLAMEGPU_SHARE_USAGE_STATISTICS" ${FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT} )
+mark_as_advanced(FLAMEGPU_TELEMETRY_TEST_MODE)
+unset(FLAMEGPU_TELEMETRY_TEST_MODE_DEFAULT)
+
+# Option to enable/disable runtime checks which may impact performance
+# This will primarily prevent device code from reporting errors
+option(FLAMEGPU_SEATBELTS "Enable runtime checks which harm performance for release/profile builds.\nThis should only be disabled after a model is known to be correct." ON)
+
+# Option to enable/disable building the flamegpu visualiser into the flamegpu
+option(FLAMEGPU_VISUALISATION "Enable FLAMEGPU visualisation support" OFF)
+# FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=HIP
+if (FLAMEGPU_VISUALISATION AND FLAMEGPU_BACKEND STREQUAL "HIP")
+    message(FATAL_ERROR
+        "  FLAMEGPU_VISUALISATION is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
+        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1369 for more information.\n"
+    )
+endif()
+
+# Option to enable/disable the default status of JitifyCache
+option(FLAMEGPU_RTC_DISK_CACHE "Enable caching of RTC kernels to disk by default (this can still be overridden programatically)." ON)
+
+# Option to enable/disable logging of dynamic RTC files to disk
+option(FLAMEGPU_RTC_EXPORT_SOURCES "Export RTC source files to disk at runtime" OFF)
+
+# Option to enable / disable linting of the flamegpu target by default, so repos which consume this repository via add_subdir do not create the lint_flamegpu target or include it in all_lint by default.
+# Defaults to OFF unless this, or FLAMEGPU_ROOT is the top level project.
+# cmake_dependent option wouldn't cooperate.
+set(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT OFF)
+if ("${CMAKE_SOURCE_DIR}" STREQUAL "${CMAKE_CURRENT_LIST_DIR}" OR "${CMAKE_SOURCE_DIR}" STREQUAL "${FLAMEGPU_ROOT}")
+    set(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT ON)
+endif()
+option(FLAMEGPU_ENABLE_LINT_FLAMEGPU "Enable creation of the lint_flamegpu target" ${FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT})
+unset(FLAMEGPU_ENABLE_LINT_FLAMEGPU_DEFAULT)
+
+# Option to enable/disable MPI support
+option(FLAMEGPU_ENABLE_MPI "Enable MPI support for distributed ensembles" OFF)
+# FLAMEGPU_ENABLE_MPI is not currently compatible with FLAMEGPU_BACKEND=HIP
+if (FLAMEGPU_ENABLE_MPI AND FLAMEGPU_BACKEND STREQUAL "HIP")
+    message(FATAL_ERROR
+        "  FLAMEGPU_ENABLE_MPI is not currently compatible with FLAMEGPU_BACKEND=${FLAMEGPU_BACKEND}.\n"
+        "  See https://github.com/FLAMEGPU/FLAMEGPU2/issues/1371 for more information.\n"
+    )
+endif()
+
+# Option to enable GLM support and put GLM on the include path
+option(FLAMEGPU_ENABLE_GLM "Experimental: Make GLM available to flamegpu2 projects on the include path" OFF)
+mark_as_advanced(FLAMEGPU_ENABLE_GLM)
+
+# Option to enable the "advanced API" - access to high performance internals that may break at any time 
+option(FLAMEGPU_ENABLE_ADVANCED_API "Enable advanced API functionality (C++ only), providing access to internal sim components for high-performance extensions." OFF)
+mark_as_advanced(FLAMEGPU_ENABLE_ADVANCED_API)
+
+# Include common rules.
+include(${FLAMEGPU_ROOT}/cmake/common.cmake)
+# Include the doxygen cmake logic.
+include(${FLAMEGPU_ROOT}/cmake/dependencies/doxygen.cmake)
+
+# Output the full FLAMEGPU version
+if(FLAMEGPU_VERSION_FULL)
+    message(STATUS "${PROJECT_NAME} version ${FLAMEGPU_VERSION_FULL}")
+endif()
+
+# Configure the version header file. Ideally this would configure a .cpp file in the build directory, but that doesn't allow for rtc header include checking sub major/minor/patch.
+set(DYNAMIC_VERSION_SRC_SRC "${FLAMEGPU_ROOT}/cmake/version.cpp.in")
+configure_file(${DYNAMIC_VERSION_SRC_SRC} ${DYNAMIC_VERSION_SRC_DEST} @ONLY)
+
+# Define output location of static library
+if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
+    # If top level project
+    SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${CMAKE_BUILD_TYPE}/)
+    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
+        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}" "")
+    endif()
+else()
+    # If called via add_subdirectory()
+    SET(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/../lib/${CMAKE_BUILD_TYPE}/)
+    if(${FLAMEGPU_BUILD_API_DOCUMENTATION})
+        flamegpu_create_doxygen_target("${FLAMEGPU_ROOT}" "${CMAKE_CURRENT_BINARY_DIR}/.." "")
+    endif()
+endif()
+
+# Specify source files for the static library
+# Can't do this automatically, as CMake wouldn't know when to regen (as CMakeLists.txt would be unchanged)
+# version.h is automatically generated so does not exist prior to configure time
+
 # If visualisation is enabled, the the visualiser inc/src files must be in the appropriate lists
 if (FLAMEGPU_VISUALISATION)
     SET(SRC_INCLUDE
         ${SRC_INCLUDE}
-        ${SRC_INCLUDE_VISUALISER}
+        ${SRC_INCLUDE_VISUALISER_PUBLIC}
     )
     SET(SRC_FLAMEGPU
         ${SRC_FLAMEGPU}
@@ -737,116 +857,9 @@ if(FLAMEGPU_VISUALISATION)
     message(STATUS "FLAMEGPU_VISUALISATION enabled")
 
     # Define the list of source files early, for lint-only configurations
-    # Prepare list of include files
-    SET(VISUALISER_INCLUDE
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/FLAMEGPU_Visualisation.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/AgentStateConfig.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ModelConfig.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/LineConfig.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/PanelConfig.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/Stock.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/TexBufferConfig.h
-        ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ImGuiWidgets.h
-    )
-    # Prepare list of source files
-    SET(VISUALISER_SRC
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Visualiser.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/VisException.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/Resources.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/FLAMEGPU_Visualisation.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Visualiser.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/config/AgentStateConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/config/ModelConfig.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/VisException.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/Resources.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/warnings.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/fonts.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/fonts.cpp
-        # .h from sdl_exp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/camera/NoClipCamera.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/Camera.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/FBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/Reloadable.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/Renderable.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/RenderTarget.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/interface/Viewport.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/model/Material.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/BackBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/FrameBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/FrameBufferAttachment.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/RenderBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/RenderPass.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/BufferCore.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/UniformBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/DirectionalLight.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/DirectionalLight.inl
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/LightsBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/PointLight.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/PointLight.inl
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/SpotLight.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/SpotLight.inl
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ShaderCore.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ShaderHeader.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/Shaders.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ShadersVec.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/PositionFunction.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/DirectionFunction.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ScaleFunction.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/VertexFunction.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture2D.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture2D_Multisample.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/TextureBuffer.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/TextureCubeMap.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/ImGuiPanel.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Overlay.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/SplashScreen.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Sprite2D.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Text.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/cuda.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/GLcheck.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/StringUtils.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Axis.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Draw.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Entity.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/HUD.h
-        # .cpp from sdl_exp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/camera/NoClipCamera.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/model/Material.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/BackBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/FrameBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/RenderBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/multipass/RenderPass.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/BufferCore.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/buffer/UniformBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/lights/LightsBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ShaderCore.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/Shaders.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/PositionFunction.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/DirectionFunction.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/ScaleFunction.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/shader/VertexFunction.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture2D.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/Texture2D_Multisample.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/TextureBuffer.cu.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/texture/TextureCubeMap.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/ImGuiPanel.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Overlay.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/SplashScreen.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Sprite2D.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/ui/Text.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/util/cuda.cu
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Axis.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Draw.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/Entity.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/HUD.cpp
-    )
     SET(VISUALISER_ALL
-        ${VISUALISER_INCLUDE}
-        ${VISUALISER_SRC}
+        ${SRC_VISUALISER_INCLUDE_INTERNAL}
+        ${SRC_VISUALISER_SRC}
     )
 
     # OpenGL is required for visualisation
@@ -1004,15 +1017,15 @@ if(FLAMEGPU_VISUALISATION)
         # Setup Visual Studio (and eclipse) filters
         set_property(GLOBAL PROPERTY USE_FOLDERS ON)
         #src/.h
-        set(T_SRC "${VISUALISER_SRC}")
+        set(T_SRC "${SRC_VISUALISER_SRC}")
         list(FILTER T_SRC INCLUDE REGEX ".*\.(h|hpp|cuh)$")
         source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX src/headers FILES ${T_SRC})
         #src/.cpp
-        set(T_SRC "${VISUALISER_SRC}")
+        set(T_SRC "${SRC_VISUALISER_SRC}")
         list(FILTER T_SRC EXCLUDE REGEX ".*\.(h|hpp|cuh)$")
         source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} PREFIX src/src FILES ${T_SRC})
         #include/*
-        set(T_SRC "${VISUALISER_INCLUDE}")
+        set(T_SRC "${SRC_VISUALISER_INCLUDE_INTERNAL}")
         source_group(TREE ${FLAMEGPU_ROOT}/include/flamegpu/visualiser PREFIX include FILES ${T_SRC})
 
         # Place the visualiser target in the FLAMEGPU folder (for consistency)
@@ -1046,7 +1059,7 @@ if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
         flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC}")
     else()
         # If vis is not enabled, pass in the vis source files too - always lint the visualiser
-        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER};${SRC_FLAMEGPU_VISUALISER}")
+        flamegpu_new_linter_target(${PROJECT_NAME} "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER}")
     endif()
 endif()
 
