@@ -12,438 +12,8 @@ include(${FLAMEGPU_ROOT}/cmake/version.cmake)
 # Set the project with no languages initially, in case of doxygen only builds.
 project(flamegpu LANGUAGES NONE VERSION ${FLAMEGPU_VERSION})
 
-# Define the lists of source files, early to support docs/lint only builds.
-# Uses explicit lists as CMake rebuilds do not handle globbed files well.
-# Public headers for flamegpu
-SET(SRC_INCLUDE
-    ${FLAMEGPU_ROOT}/include/flamegpu/defines.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/Any.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/cuda.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/cxxname.hpp
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/demangle.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/cub_import.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/cuda_hip_dispatch.hpp
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/cuda/compute_capability.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/device_name.hpp
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/gpu_api_error_checking.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/macros.hpp
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/rand.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/gpu/types.hpp
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/GPUEventTimer.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/GPUEventTimer.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/JitifyCache.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/numeric.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/SignalHandlers.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/StaticAssert.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/SteadyClockTimer.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/TestSuiteTelemetry.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/Timer.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/type_decode.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/detail/wddm.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/exception/FLAMEGPUDeviceException_device.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/exception/FLAMEGPUDeviceException.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/exception/FLAMEGPUException.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/flamegpu.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/JSONGraphReader.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/JSONGraphWriter.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/JSONLogger.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/JSONStateReader.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/JSONStateWriter.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/Logger.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/LoggerFactory.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/StateReader.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/StateReaderFactory.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/StateWriter.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/StateWriterFactory.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/Telemetry.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/XMLLogger.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/XMLStateReader.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/io/XMLStateWriter.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/AgentData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/AgentDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/AgentFunctionData.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/AgentFunctionDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/DependencyGraph.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/DependencyNode.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/EnvironmentData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/EnvironmentDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/EnvironmentDirectedGraphData.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/EnvironmentDirectedGraphDescription.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/HostFunctionDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/LayerData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/LayerDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/ModelData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/ModelDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubAgentData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubAgentDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubEnvironmentData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubEnvironmentDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubModelData.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/SubModelDescription.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/model/Variable.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/agent/AgentInstance.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/agent/DeviceAgentVector_impl.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/agent/DeviceAgentVector.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/agent/HostAgentAPI.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/agent/HostNewAgentAPI.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/AgentFunction_shim.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/AgentFunction.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/AgentFunctionCondition_shim.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/AgentFunctionCondition.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/detail/curve/curve_rtc.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/detail/curve/Curve.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/detail/curve/DeviceCurve.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/detail/curve/HostCurve.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/detail/SharedBlock.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/DeviceAPI.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/DeviceEnvironment.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/DeviceEnvironmentDirectedGraph.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/DeviceMacroProperty.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/HostEnvironment.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/HostEnvironmentDirectedGraph.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/environment/HostMacroProperty.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/HostAPI_macros.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/HostAPI.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/HostFunctionCallback.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging_device.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray/MessageArrayDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray/MessageArrayHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray2D.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray2D/MessageArray2DDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray2D/MessageArray2DHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray3D.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray3D/MessageArray3DDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageArray3D/MessageArray3DHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBruteForce.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBruteForce/MessageBruteForceDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBruteForce/MessageBruteForceHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBucket.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBucket/MessageBucketDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageBucket/MessageBucketHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageNone.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageNone/MessageNoneDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageNone/MessageNoneHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSortingType.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial2D.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial2D/MessageSpatial2DDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial2D/MessageSpatial2DHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial3D.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial3D/MessageSpatial3DDevice.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpatial3D/MessageSpatial3DHost.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/messaging/MessageSpecialisationHandler.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/random/AgentRandom.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/runtime/random/HostRandom.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/AgentLoggingConfig_Reductions.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/AgentLoggingConfig_SumReturn.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/AgentLoggingConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/AgentVector_Agent.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/AgentVector.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/CUDAEnsemble.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/CUDASimulation.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/AbstractSimRunner.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/AgentInterface.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CubTemporaryMemory.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAAgent.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAAgentStateList.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAEnvironmentDirectedGraphBuffers.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAFatAgent.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAFatAgentStateList.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAMacroEnvironment.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAMessage.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAMessageList.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAScanCompaction.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/CUDAScatter.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/DeviceStrings.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/EnvironmentManager.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/EnvironmentManager.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/GenericMemoryVector.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/MemoryVector.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/MPIEnsemble.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/MPISimRunner.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/RandomManager.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/RandomManager.cuh
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/SimLogger.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/detail/SimRunner.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/LogFrame.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/LoggingConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/RunPlan.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/RunPlanVector.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/simulation/Simulation.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/util/cleanup.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/util/dstring.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/util/nvtx.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/util/StringPair.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/version.h
-)
-# Source files for the core flamegpu library
-SET(SRC_FLAMEGPU
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/demangle.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/gpu/cuda/compute_capability.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/gpu/device_name.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/JitifyCache.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/TestSuiteTelemetry.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/detail/wddm.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/exception/FLAMEGPUDeviceException.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/exception/FLAMEGPUException.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/JSONGraphReader.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/JSONGraphWriter.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/JSONLogger.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/JSONStateReader.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/JSONStateWriter.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/StateReader.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/Telemetry.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/XMLLogger.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/XMLStateReader.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/io/XMLStateWriter.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/AgentData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/AgentDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/AgentFunctionData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/AgentFunctionDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/DependencyGraph.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/DependencyNode.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/EnvironmentData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/EnvironmentDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/EnvironmentDirectedGraphData.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/EnvironmentDirectedGraphDescription.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/HostFunctionDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/LayerData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/LayerDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/ModelData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/ModelDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubAgentData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubAgentDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubEnvironmentData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubEnvironmentDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubModelData.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/model/SubModelDescription.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/agent/DeviceAgentVector_impl.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/agent/HostAgentAPI.cu 
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/detail/curve/curve_rtc.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/detail/curve/Curve.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/detail/curve/HostCurve.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/environment/HostEnvironment.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/environment/HostEnvironmentDirectedGraph.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/HostAPI.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageArray.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageArray2D.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageArray3D.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageBruteForce.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageBucket.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageSpatial2D.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/messaging/MessageSpatial3D.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/runtime/random/HostRandom.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/AgentInstance.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/AgentLoggingConfig.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/AgentVector_Agent.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/AgentVector.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/CUDAEnsemble.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/CUDASimulation.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/AbstractSimRunner.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CubTemporaryMemory.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAAgent.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAAgentStateList.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAEnvironmentDirectedGraphBuffers.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAFatAgent.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAFatAgentStateList.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAMacroEnvironment.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAMessage.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAMessageList.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAScanCompaction.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/CUDAScatter.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/DeviceStrings.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/EnvironmentManager.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/MPIEnsemble.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/MPISimRunner.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/RandomManager.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/SimLogger.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/detail/SimRunner.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/LogFrame.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/LoggingConfig.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/RunPlan.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/RunPlanVector.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/simulation/Simulation.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/util/cleanup.cu
-)
-# Dynamic source files within the build directory
-set(DYNAMIC_VERSION_SRC_DEST "${CMAKE_CURRENT_BINARY_DIR}/src/flamegpu/version.cpp")
-SET(SRC_DYNAMIC
-    ${DYNAMIC_VERSION_SRC_DEST}
-)
-# Public visualisation headers (formerly the only vis headers in the flamegpu target)
-SET(SRC_INCLUDE_VISUALISER_PUBLIC
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/AgentStateVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/AgentVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/AutoPalette.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/Color.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/ColorFunction.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/DiscreteColor.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/HSVInterpolation.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/Palette.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/StaticColor.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/color/ViridisInterpolation.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/EnvironmentGraphVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/LineVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/ModelVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/PanelVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/StaticModelVis.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/visualiser_api.h
-)
-# Visualisation source files
-set(SRC_FLAMEGPU_VISUALISER
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/AgentStateVis.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/AgentVis.cpp     
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/DiscreteColor.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/HSVInterpolation.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/StaticColor.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/color/ViridisInterpolation.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/EnvironmentGraphVis.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/LineVis.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ModelVis.cpp    
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/PanelVis.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/StaticModelVis.cpp
-)
-
-# Visualisation headers, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
-# Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal only (but with public)
-SET(SRC_INCLUDE_VISUALISER_INTERNAL
-    # The following are used in include/flamegpu/visualiser/ so must be public
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/AgentStateConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ImGuiWidgets.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/LineConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/ModelConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/PanelConfig.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/Stock.h
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/config/TexBufferConfig.h
-    # Todo: only used in src/ - could move to src (post flamegpu_visualiser merge)
-    ${FLAMEGPU_ROOT}/include/flamegpu/visualiser/FLAMEGPU_Visualisation.h
-)
-# Visualisation headers and source, formerly in flamegpu_visualiser which are used in flamegpu but not strictly public?
-# Todo: These could probably be moved to detail flamegpu/visualiser/detail to mark them as internal
-SET(SRC_FLAMEGPU_VISUALISER_INTERNAL
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Axis.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Axis.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/camera/NoClipCamera.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/camera/NoClipCamera.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/config/AgentStateConfig.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/config/ModelConfig.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Draw.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Draw.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Entity.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Entity.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/FLAMEGPU_Visualisation.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/HUD.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/HUD.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Camera.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/FBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Reloadable.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Renderable.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/RenderTarget.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/interface/Viewport.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/model/Material.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/model/Material.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/BackBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/BackBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/FrameBufferAttachment.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderPass.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/multipass/RenderPass.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/BufferCore.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/BufferCore.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/ShaderStorageBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/UniformBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/buffer/UniformBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/DirectionFunction.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/DirectionFunction.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/DirectionalLight.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/DirectionalLight.inl
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/LightsBuffer.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/LightsBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/PointLight.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/PointLight.inl
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/SpotLight.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/lights/SpotLight.inl
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/PositionFunction.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/PositionFunction.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ScaleFunction.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ScaleFunction.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderCore.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderCore.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShaderHeader.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/Shaders.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/Shaders.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/ShadersVec.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/VertexFunction.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/shader/VertexFunction.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D_Multisample.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D_Multisample.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/Texture2D.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureBuffer.cu.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureBuffer.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureCubeMap.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/texture/TextureCubeMap.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/ImGuiPanel.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/ImGuiPanel.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Overlay.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Overlay.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/SplashScreen.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/SplashScreen.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Sprite2D.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Sprite2D.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Text.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/ui/Text.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/cuda.cu
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/cuda.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/fonts.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/fonts.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/GLcheck.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/Resources.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/Resources.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/StringUtils.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/VisException.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/VisException.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/util/warnings.h
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Visualiser.cpp
-    ${FLAMEGPU_ROOT}/src/flamegpu/visualiser/Visualiser.h
-)
-
-# Define the list of resources to embed in the binary via cmrc (if visualisation is enabled.)
-# These must be in a subdirectory of the CMAKE_CURRENT_SOURCE_DIR (i.e. src/)
-# Tdir: These shaders are setup to receive an appended rotation function
-# Tcolor: These shaders are setup to receive an appended color function
-SET(FLAMEGPU_VISUALISER_RESOURCES_ALL
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/arrowhead.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color_noshade.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/color.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/cube.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/default.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu_icon.png
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/flamegpu.png
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/icosphere.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tcolor_Tpos_Tdir_Tscale.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tpos_Tdir_Tscale.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat_Tcolor.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_phong.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_a.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pedestrian_b.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu_icon.png
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyflamegpu.png
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/pyramid.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sphere.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/sprite2d.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/stuntplane.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/teapot.obj
-    ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/text.frag
-)
+# Include sources.cmake which contains the ~400 lines of source file definitions
+include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
 
 # Todo: Could define lint targets here to enable lint-only builds without the need for CUDA/HIP (when the rest of the CMake project opts-in too)
 
@@ -558,8 +128,10 @@ if(FLAMEGPU_VERSION_FULL)
 endif()
 
 # Configure the version source file, which embeds some build info which is not present in the version.h (our single source of version truth)
-set(DYNAMIC_VERSION_SRC_SRC "${FLAMEGPU_ROOT}/cmake/version.cpp.in")
-configure_file(${DYNAMIC_VERSION_SRC_SRC} ${DYNAMIC_VERSION_SRC_DEST} @ONLY)
+set(DYNAMIC_VERSION_SRC_IN "${FLAMEGPU_ROOT}/cmake/version.cpp.in")
+set(DYNAMIC_VERSION_SRC_DEST "${CMAKE_CURRENT_BINARY_DIR}/src/flamegpu/version.cpp")
+configure_file(${DYNAMIC_VERSION_SRC_IN} ${DYNAMIC_VERSION_SRC_DEST} @ONLY)
+list(APPEND SRC_DYNAMIC ${DYNAMIC_VERSION_SRC_DEST})
 
 # Define output location of static library
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
@@ -580,23 +152,29 @@ endif()
 # Todo: rather than precompute lists, define the library first then specify target_sources (which are relative to this file)
 #     : Use a file set for the different lists, and gets on well with install()
 # If visualisation is enabled, the the visualiser inc/src files must be in the appropriate lists
+set(SRC_INCLUDE
+    ${FLAMEGPU_HEADERS}
+)
+set(SRC_FLAMEGPU
+    ${FLAMEGPU_SOURCES}
+    ${SRC_DYNAMIC}
+)
 if (FLAMEGPU_VISUALISATION)
-    SET(SRC_INCLUDE
-        ${SRC_INCLUDE}
-        ${SRC_INCLUDE_VISUALISER_PUBLIC} 
-        ${SRC_INCLUDE_VISUALISER_INTERNAL} # previously in flamegpu_visualiser 
+    list(APPEND SRC_INCLUDE
+        ${FLAMEGPU_VISUALISER_HEADERS_PUBLIC}
+        ${FLAMEGPU_VISUALISER_HEADERS_INTERNAL}
     )
-    SET(SRC_FLAMEGPU
-        ${SRC_FLAMEGPU}
-        ${SRC_FLAMEGPU_VISUALISER}
-        ${SRC_FLAMEGPU_VISUALISER_INTERNAL} # previously in flamegpu_visualiser
+    list(APPEND SRC_FLAMEGPU
+        ${FLAMEGPU_VISUALISER_SOURCES}
+        ${FLAMEGPU_VISUALISER_SOURCES_INTERNAL}
     )
 endif()
+
 # Build the list of all source files.
+# TODO: Rename from ALL_SRC / replace with file sets anyway (multiple changes required)
 SET(ALL_SRC
     ${SRC_INCLUDE}
     ${SRC_FLAMEGPU}
-    ${SRC_DYNAMIC}
 )
 # Todo: This can be replaced by file sets too (as a way to forward values onto swig)
 SET(FLAMEGPU_INCLUDE ${SRC_INCLUDE} CACHE INTERNAL "Include files required by FLAMEGPU RTC")
@@ -661,22 +239,22 @@ endif()
 
 # Create the linter target for flamegpu2, which will always include visualisation headers (even if not enabled)
 if(FLAMEGPU_ENABLE_LINT_FLAMEGPU)
-    if (FLAMEGPU_VISUALISATION)
-        # If vis is enabled, just use ALL_SRC
-        flamegpu_new_linter_target(flamegpu "${ALL_SRC}")
-    else()
-        # If vis is not enabled, pass in the vis source files too - always lint the visualiser
-        flamegpu_new_linter_target(flamegpu "${ALL_SRC};${SRC_INCLUDE_VISUALISER_PUBLIC};${SRC_FLAMEGPU_VISUALISER};${SRC_INCLUDE_VISUALISER_INTERNAL};${SRC_FLAMEGPU_VISUALISER_INTERNAL}")
+    # Always lint all sources, even if FLAMEGPU_VISUALISATION is not enabled
+    set(LINT_FLAMEGPU_FILES "${ALL_SRC}")
+    if (NOT FLAMEGPU_VISUALISATION)
+        list(APPEND LINT_FLAMEGPU_FILES
+        ${FLAMEGPU_VISUALISER_HEADERS_PUBLIC}
+        ${FLAMEGPU_VISUALISER_HEADERS_INTERNAL}
+        ${FLAMEGPU_VISUALISER_SOURCES}
+        ${FLAMEGPU_VISUALISER_SOURCES_INTERNAL}
+    )
     endif()
+
+    flamegpu_new_linter_target(flamegpu "${LINT_FLAMEGPU_FILES}")
 endif()
 
 # Create the library target and set various properties
 add_library(flamegpu STATIC ${ALL_SRC})
-add_library(flamegpu::flamegpu ALIAS flamegpu)
-
-if(NOT TARGET flamegpu::flamegpu)
-    message(FATAL_ERROR "yolo")
-endif()
 
 # Require C++20 as a public target property for C++ & CUDA/HIP
 target_compile_features(flamegpu PUBLIC cxx_std_20)
