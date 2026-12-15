@@ -30,7 +30,6 @@ endif()
 include(${FLAMEGPU_ROOT}/cmake/OutOfSourceOnly.cmake)
 
 # Define relevant CMake Options for the src target
-# include for dependent options
 include(CMakeDependentOption)
 
 # option to opt-out of sharing usage statistics, reads from the env var FLAMEGPU_SHARE_USAGE_STATISTICS_DEFAULT first which is treated as a cmake bool if it is defined.
