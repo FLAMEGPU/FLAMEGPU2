@@ -7,7 +7,7 @@
 
 #include <cmrc/cmrc.hpp>
 #include <SDL.h>
-CMRC_DECLARE(resources);
+CMRC_DECLARE(flamegpu_resources);
 
 namespace flamegpu {
 namespace visualiser {
@@ -65,7 +65,7 @@ std::string Resources::locateFile(const std::string &_path) {
             return temp_dir_path.string();
         } else {
             // file doesn't exist in temp dir, so create it there
-            const auto fs = cmrc::resources::get_filesystem();
+            const auto fs = cmrc::flamegpu_resources::get_filesystem();
             if (fs.exists(_path)) {
                 // file exists within internal resources
                 const auto resource_file = fs.open(_path);
@@ -89,7 +89,7 @@ std::string Resources::locateFile(const std::string &_path) {
 }
 
 bool Resources::exists(const std::string &path) {
-    const auto fs = cmrc::resources::get_filesystem();
+    const auto fs = cmrc::flamegpu_resources::get_filesystem();
     return fs.exists(path);
 }
 

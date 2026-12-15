@@ -971,12 +971,12 @@ if(FLAMEGPU_VISUALISATION)
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/instanced_default_Tcolor_Tpos_Tdir_Tscale.vert
         ${CMAKE_CURRENT_SOURCE_DIR}/flamegpu/visualiser/resources/material_flat_Tcolor.frag
     )
-    cmrc_add_resource_library(resources ${RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR})
+    cmrc_add_resource_library(flamegpu_resources ${RESOURCES_ALL} WHENCE ${CMAKE_CURRENT_SOURCE_DIR})
     # Enable fPIC for resources (for wheel packaging)
-    set_property(TARGET "resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
+    set_property(TARGET "flamegpu_resources" PROPERTY POSITION_INDEPENDENT_CODE ON)
 
-    # Link resources and the visualiser static lib
-    target_link_libraries("flamegpu" PUBLIC resources)
+    # Link resources and the static lib
+    target_link_libraries("flamegpu" PUBLIC flamegpu_resources)
 
     # Define a function to list the runtime libraries for the visualiser static lib, for downstream targets to copy to any required locations (i.e. pyflamegpu). This reduces the amount of overlap.
     # Todo: Rename this? May be possible to replace during cmake --install
@@ -1027,8 +1027,8 @@ if(FLAMEGPU_VISUALISATION)
         if (TARGET freetype)
             set_property(TARGET "freetype" PROPERTY FOLDER "FLAMEGPU/Dependencies")
         endif()
-        if (TARGET resources)
-            set_property(TARGET "resources" PROPERTY FOLDER "FLAMEGPU/Dependencies")
+        if (TARGET flamegpu_resources)
+            set_property(TARGET "flamegpu_resources" PROPERTY FOLDER "FLAMEGPU/Dependencies")
         endif()
         if (TARGET imgui)
             set_property(TARGET "imgui" PROPERTY FOLDER "FLAMEGPU/Dependencies")
