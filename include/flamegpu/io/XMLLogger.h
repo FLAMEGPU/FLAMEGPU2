@@ -102,7 +102,6 @@ class XMLLogger : public Logger{
      * @param doc tinyxml document to append the log frame to
      * @param pFrameElement tinyxml document to append the log frame to
      * @param frame LogFrame to be written
-     * @return The created XMLNode, the calling method will then add it to the main XML hierarchy
      */
     void writeCommonLogFrame(tinyxml2::XMLDocument& doc, tinyxml2::XMLElement* pFrameElement, const LogFrame& frame) const;
     /**

@@ -192,8 +192,6 @@ class DeviceAgentVector_impl : protected AgentVector {
      * The iterator pos must be valid and dereferenceable.
      * Thus the end() iterator (which is valid, but is not dereferenceable) cannot be used as a value for pos.
      *
-     * @param pos iterator to the element to remove
-     *
      * @return Iterator following the last removed element
      * @return If pos refers to the last element, then the end() iterator is returned
      * @throw exception::OutOfBoundsException pos >= size()

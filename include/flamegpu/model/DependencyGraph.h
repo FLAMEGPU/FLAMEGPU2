@@ -45,7 +45,6 @@ class DependencyGraph {
     void addRoot(DependencyNode& root);
     /**
      * Generates optimal layers based on the dependencies specified and adds them to the model
-     * @param model The model the layers should be added to
      * @throws exception::InvalidDependencyGraph if the model already has layers attached
      */
     void generateLayers();

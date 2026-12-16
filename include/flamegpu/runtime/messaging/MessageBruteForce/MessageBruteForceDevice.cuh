@@ -193,7 +193,6 @@ class MessageBruteForce::Out {
      * @param value The value to set the specified variable
      * @tparam T type of the variable
      * @tparam N Length of variable name (this should be implicit if a string literal is passed to variable name)
-     * @return The specified variable, else 0x0 if an error occurs
      */
     template<typename T, unsigned int N>
     __device__ void setVariable(const char(&variable_name)[N], T value) const;

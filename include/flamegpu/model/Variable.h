@@ -21,13 +21,13 @@ struct Variable {
     /**
       * Constructs a new variable
       * @param _elements The number of elements, this will be 1 unless the variable is an array
-      * @param T Any variable of the type for template argument T, the value of the variable is not used
+      * @param variable Any variable of the type for template argument T, the value of the variable is not used
       * @tparam T The type of the variable, it's size and std::type_index are derived from this
       * @note Cannot explicitly specify template args of constructor, so we take redundant arg for implicit template
       * @note This constructor does not set default value
       */
     template<typename T>
-    Variable(unsigned int _elements, const T)
+    Variable(unsigned int _elements, [[maybe_unused]] const T variable)
         : type(typeid(T))
         , type_size(sizeof(T))
         , elements(_elements)
