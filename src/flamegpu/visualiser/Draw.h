@@ -116,6 +116,7 @@ class Draw : Renderable {
      * @param r red
      * @param g green
      * @param b blue
+     * @param a alpha
      */
     void color(const float &r, const float &g, const float &b, const float &a = 1.0f) { tColor = glm::vec4(r, g, b, a); }
     /**
@@ -215,11 +216,11 @@ class Draw : Renderable {
      */
     static GLenum toGL(const Type &t);
     /**
-     * @return calls glPointSize(w) or glLineWidth(w) correpsonding to Type t
+     * calls glPointSize(w) or glLineWidth(w) correpsonding to Type t
      */
     static void setWidth(const Type &t, const float &w);
     /**
-     * @return calls glPointSize(1) or glLineWidth(1) correpsonding to Type t
+     * calls glPointSize(1) or glLineWidth(1) correpsonding to Type t
      */
     static void clearWidth(const Type &t);
 };

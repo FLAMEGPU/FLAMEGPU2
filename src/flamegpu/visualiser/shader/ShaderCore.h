@@ -467,7 +467,7 @@ class ShaderCore : public Reloadable {
      */
     static char *loadShaderSource(const char *file);
     /**
-     * Looks for the '#version xx' tag in the provided shader source and returns the numeric value
+     * Looks for the "#version xx" tag in the provided shader source and returns the numeric value
      * @param shaderSources The shader code to detect the version from
      * @return The detected shader version, 0 if one was not found
      */

@@ -16,13 +16,13 @@ class RenderTarget {
     virtual ~RenderTarget() { }
     /**
      * Resizes the object
-     * @parma width The new width
-     * @parma height The new height
+     * @param width The new width
+     * @param height The new height
      */
     virtual void resize(const unsigned int &width, const unsigned int &height) { resize({ width, height }); }
     /**
      * Resizes the object
-     * @parma dimensions The new dimensions
+     * @param dimensions The new dimensions
      */
     virtual void resize(const glm::uvec2 &dimensions) = 0;
     /**

@@ -14,7 +14,7 @@ namespace visualiser {
 
 /**
  * Class for rendering strings to screen.
- * Windows stores font name-file name mappings in HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts
+ * Windows stores font name-file name mappings in "HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
  * Those installed fonts are then stored in C:/Windows/Fonts/
  */
 class Text : public Overlay {
@@ -36,12 +36,14 @@ class Text : public Overlay {
         using RenderTarget::resize;
         /**
          * Paints a single character glyph to the texture at the specified location from a 1-byte texture
+         * @param glyph the single character glyph
          * @param penX The x coordinate that the top-left corner of the glyphs bounding-box maps to within the texture
          * @param penY The y coordinate that the top-left corner of the glyphs bounding-box maps to within the texture
          */
         void paintGlyph(FT_Bitmap glyph, unsigned int penX, unsigned int penY);
         /**
          * Paints a single character glyph to the texture at the specified location from a 1-bit mono texture
+         * @param glyph the single character glyph
          * @param penX The x coordinate that the top-left corner of the glyphs bounding-box maps to within the texture
          * @param penY The y coordinate that the top-left corner of the glyphs bounding-box maps to within the texture
          */
@@ -169,7 +171,7 @@ class Text : public Overlay {
     glm::vec4 getBackgroundColor() const;
     /**
      * Updates the string using a string format
-     * @param fmt Matches those used by functions such as printf(), sprintf() etc
+     * @param format Matches those used by functions such as printf(), sprintf() etc
      * @note This function simply wraps snprintf() for convenience
      * @note This function will always refresh the texture
      */

@@ -25,6 +25,7 @@ class Sprite2D : public Overlay {
     /**
      * Creates a new 2D Sprite overlay from the provide GL_TEXTURE_2D
      * @param texName The GL texture name as provided by glGenTextures()
+     * @param texUnit The GL texture unit
      * @param dimensions The dimensions of the overlay
      * @param shader The shader to be used, if not provided will render as though standard RGBA image
      */

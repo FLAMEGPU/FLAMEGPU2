@@ -16,13 +16,13 @@ namespace visualiser {
 struct PanelConfig {
     /**
      * Constructor, only a name is specified, elements can be added later
-     * @_title Name of the panel to be displayed in the title bar
+     * @param _title Name of the panel to be displayed in the title bar
      */
     explicit PanelConfig(const std::string &_title)
         : title(_title) { }
     /**
      * Copy constructor
-     * @other Other PanelConfig to be copied
+     * @param other Other PanelConfig to be copied
      */
     explicit PanelConfig(const PanelConfig& other)
         : title(other.title) {

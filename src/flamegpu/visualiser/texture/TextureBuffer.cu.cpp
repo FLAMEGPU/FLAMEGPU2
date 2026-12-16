@@ -87,9 +87,8 @@ TextureBuffer<T>::~TextureBuffer() {
         TBO = 0;
     }
 }
-/**
- * Factories
- */
+
+// Factories
 template<class T>
 std::shared_ptr<TextureBuffer<T>> TextureBuffer<T>::make(const unsigned int elementCount, const unsigned int componentCount, T *data) {
     return std::shared_ptr<TextureBuffer<T>>(new TextureBuffer<T>(elementCount, componentCount, data));
@@ -101,9 +100,8 @@ std::shared_ptr<TextureBuffer<T>> TextureBuffer<T>::make(CUDATextureBuffer<T> *c
     return std::shared_ptr<TextureBuffer<T>>(new TextureBuffer<T>(cuTexBuf, handleDeallocation));
 }
 #endif
-/**
- * Buffer accessors
- */
+
+// Buffer accessors
 template<class T>
 void TextureBuffer<T>::setData(const T *data, size_t size, size_t offset) {
     if (size == 0)

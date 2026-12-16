@@ -24,13 +24,6 @@ class TextureCubeMap : public Texture {
     static const CubeMapParts FACES[CUBE_MAP_FACE_COUNT];
 
     /**
-     * Returns a std::shared_ptr<TextureCubeMap> from the specified directory
-     * @param filepath The path to the image to be loaded
-     * @param options A bitmask of options which correspond to various GL texture options
-     * @param skipCache If false the returned Texture2D will be added to or loaded from the cache
-     */
-    // static std::shared_ptr<const TextureCubeMap> load(const std::string &filepath, const uint64_t options = FILTER_MIN_LINEAR_MIPMAP_LINEAR | FILTER_MAG_LINEAR | WRAP_REPEAT, bool skipCache = false);
-    /**
      * @param filePath The cubemap texture to check
      * @return True if the specified cubemap texture has currently been loaded and is cached
      */

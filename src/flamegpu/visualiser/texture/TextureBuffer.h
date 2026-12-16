@@ -22,6 +22,7 @@ class TextureBuffer : public Texture {
      * Creates the texture buffer
      * @param elementCount The number of elements to be stored in the buffer
      * @param componentCount The number of components per element (1-4)
+     * @param data pointer to the data
      */
     static std::shared_ptr<TextureBuffer<T>> make(const unsigned int elementCount, const unsigned int componentCount = 1, T *data = nullptr);
 #ifdef __CUDACC__

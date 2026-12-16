@@ -115,7 +115,7 @@ class Shaders : public ShaderCore {
             , stride(0) {}
         /**
          * Underlying component type expressed as GLenum
-         * e.g. Most cases will be float4/glm::vec4 which are GL_FLOAT
+         * e.g. Most cases will be float4 / glm::vec4 which are GL_FLOAT
          * Options: GL_HALF_FLOAT, GL_FLOAT, GL_DOUBLE, GL_BYTE, GL_UNSIGNED_BYTE, GL_SHORT, GL_UNSIGNED_SHORT, GL_INT, and GL_UNSIGNED_INT
          */
         GLenum componentType;
@@ -207,19 +207,19 @@ class Shaders : public ShaderCore {
     bool hasGeometryShader() const;
     /**
      * Sets the pointer from which the View matrix should be loaded from
-     * @param viewMat A pointer to the viewMatrix to be tracked
+     * @param _viewMat A pointer to the viewMatrix to be tracked
      * @note This pointer is likely provided by a Camera subclass
      */
     inline void setViewMatPtr(const glm::mat4  *_viewMat) { this->viewMat.matrixPtr = _viewMat; }
     /**
      * Sets the pointer from which the Projection matrix should be loaded from
-     * @param projectionMat A pointer to the projectionMatrix to be tracked
+     * @param _projectionMat A pointer to the projectionMatrix to be tracked
      * @note This pointer is likely provided by the Visualisation object
      */
     inline void setProjectionMatPtr(const glm::mat4 *_projectionMat) { this->projectionMat.matrixPtr = _projectionMat; }
     /**
      * Sets the pointer from which the Model matrix should be loaded from
-     * @param modelMat A pointer to the modelMatrix to be tracked
+     * @param _modelMat A pointer to the modelMatrix to be tracked
      * @note This pointer is likely provided by the Visualisation object
      */
     inline void setModelMatPtr(const glm::mat4 *_modelMat) { this->modelMat.matrixPtr = _modelMat; }
@@ -561,17 +561,17 @@ class Shaders : public ShaderCore {
     std::string vertexShaderExtension;
     /**
      * The GLSL version used within the vertex shader source
-     * @note This value is detected from the #version define in the source file
+     * @note This value is detected from the \#version define in the source file
      */
     int vertexShaderVersion;
     /**
     * The GLSL version used within the fragment shader source
-    * @note This value is detected from the #version define in the source file
+    * @note This value is detected from the \#version define in the source file
     */
     int fragmentShaderVersion;
     /**
     * The GLSL version used within the geometry shader source
-    * @note This value is detected from the #version define in the source file
+    * @note This value is detected from the \#version define in the source file
     */
     int geometryShaderVersion;
 };
