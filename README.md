@@ -136,11 +136,11 @@ Building via CMake is a three step process, with slight differences depending on
     + For NVIDIA GPUs specify `FLAMEGPU_BACKEND=CUDA` and `CMAKE_CUDA_ARCHITECTURES`
     + For AMD GPUs specify `FLAMEGPU_BACKEND=HIP` and `CMAKE_HIP_ARCHITECTURES`
     + For documentation-only builds specify `FLAMEGPU_BACKEND=OFF`
-    + Specifying build options such as the CUDA Compute Capabilities to target, the inclusion of Visualisation or Python components, or performance impacting features such as `FLAMEGPU_SEATBELTS`. See [CMake Configuration Options](#CMake-Configuration-Options) for details of the available configuration options
+    + Specifying build options such as the CUDA Compute Capabilities to target, the inclusion of Visualisation or Python components, or performance impacting features such as `FLAMEGPU_SEATBELTS`. See [CMake Configuration Options](#cmake-configuration-options) for details of the available configuration options
     + CMake will automatically find and select compilers, libraries and python interpreters based on current environmental variables and default locations. See [Mastering CMake](https://cmake.org/cmake/help/book/mastering-cmake/chapter/Getting%20Started.html#specifying-the-compiler-to-cmake) for more information.
         + Python dependencies must be installed in the selected python environment. If needed you can instruct CMake to use a specific python implementation using the `Python_ROOT_DIR` and `Python_Executable` CMake options at configure time.
 3. Build compilation targets using the configured build system
-    + See [Available Targets](#Available-targets) for a list of available targets.
+    + See [Available Targets](#available-targets) for a list of available targets.
 
 #### Linux (CUDA)
 

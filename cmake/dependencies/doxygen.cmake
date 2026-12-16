@@ -78,6 +78,11 @@ function(flamegpu_create_doxygen_target FLAMEGPU_ROOT DOXY_OUT_DIR XML_PATH)
                 set(DOXYGEN_WARN_AS_ERROR     YES)
             endif()
         endif()
+        # Enable Github Markdown IDs for the readme (in recent enough doxygen)
+        set(DOXYGEN_MARKDOWN_SUPPORT YES)
+        if (DOXYGEN_VERSION VERSION_GREATER_EQUAL 1.9.7)
+            set(DOXYGEN_MARKDOWN_ID_STYLE GITHUB)
+        endif()
         # Ignore some namespaces where forward declarationss lead to empty namespaces in the docs.
         set(DOXYGEN_EXCLUDE_SYMBOLS "jitify" "tinyxml2")
         # Ignore detail too if the advanced option is enabled, this is currently required for API docs due to exhale/breathe issues.
