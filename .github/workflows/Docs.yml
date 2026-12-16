@@ -21,25 +21,16 @@ defaults:
 
 jobs:
   doxygen:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     env:
       # Define constants
       BUILD_DIR: "build"
     steps:
     - uses: actions/checkout@v6
 
-    - name: Install doxygen >= 1.9.0 + other dependencies
+    - name: Install docs dependencies
       run: |
-        # Install graphviz + dependencies to build doxygen from source
-        sudo apt -y install graphviz flex bison
-        # Download doxygen and build from source
-        wget --content-disposition https://github.com/doxygen/doxygen/archive/refs/tags/Release_1_9_1.tar.gz
-        tar -zxf doxygen-Release_1_9_1.tar.gz
-        mkdir -p doxygen-Release_1_9_1/build
-        cd doxygen-Release_1_9_1/build
-        cmake .. -DCMAKE_BUILD_TYPE=Release
-        cmake --build . -j `nproc`
-        echo "$(pwd)/bin" >> $GITHUB_PATH
+        sudo apt -y install graphviz doxygen
 
     - name: Configure cmake
       run: >
